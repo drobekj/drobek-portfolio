@@ -70,6 +70,40 @@
           ]
         }
       ]
+    },
+    {
+      "slug": "score_fingering_lab",
+      "title": "Score Fingering Lab",
+      "description": "Keyboard fingering application combining mathematical modelling, combinatorial optimization, score analysis, and interactive human refinement.",
+      "items": [
+        {
+          "id": "score_fingering_lab_web",
+          "title": "Web Application",
+          "pdfPath": "https://drobekj.tode.cz/score-fingering-lab/",
+          "type": "external",
+          "year": 2026,
+          "level": "Interactive application",
+          "tags": [
+            "Mathematical Modelling",
+            "Combinatorial Optimization",
+            "Music"
+          ]
+        },
+        {
+          "id": "score_fingering_lab_github",
+          "title": "GitHub Repository",
+          "pdfPath": "https://github.com/drobekj/score-fingering-lab-web",
+          "type": "external",
+          "year": 2026,
+          "level": "Repository",
+          "tags": [
+            "GitHub",
+            "Python",
+            "Computer Vision",
+            "Algorithms"
+          ]
+        }
+      ]
     }
   ]
 }
