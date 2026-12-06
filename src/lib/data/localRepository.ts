@@ -48,6 +48,7 @@ const ML_DS_TOPIC_ORDER = [
 const APPLICATIONS_TOPIC_ORDER = [
   "job_agent",
   "organy_app",
+  "score_fingering_lab",
 ] as const;
 
 const ssTopicOrderIndex = new Map<string, number>(
