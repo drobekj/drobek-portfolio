@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./vizitka.css";
+import { VizitkaLanguageProvider } from "./switches";
 
 export const metadata: Metadata = {
   title: { absolute: "Jaroslav Drobek – Matematika · Vývoj · Hudba" },
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default function VizitkaLayout({ children }: { children: React.ReactNode }) {
-  return <section className="vz" lang="cs"><div className="vz-shell">{children}</div></section>;
+  return <section className="vz" lang="cs"><VizitkaLanguageProvider><div className="vz-shell">{children}</div></VizitkaLanguageProvider></section>;
 }

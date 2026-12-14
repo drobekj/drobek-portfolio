@@ -37,7 +37,7 @@ export default async function Detail({params}: {params: Promise<{slug:string}>})
     {slug === "pribeh" ? <div className="vz-story">{story.map(t => <p key={t}>{t}</p>)}</div> :
       slug === "kontakt" ? <div className="vz-contacts">
         {contacts.map(c => <a key={c.label} href={c.href}><SymbolIcon name={c.label === "E-mail" ? "mail" : "link"}/><span>{c.label}{"detail" in c && <small>{c.detail}</small>}</span><span aria-hidden="true">↗</span></a>)}
-        {cv ? <><a href={cv} target="_blank" rel="noopener noreferrer"><SymbolIcon name="book"/><span>Otevřít CV (PDF)</span><span aria-hidden="true">↗</span></a><a href={cv} download><SymbolIcon name="download"/><span>Stáhnout CV (PDF)</span><span aria-hidden="true">↓</span></a></> : <p className="vz-note">Aktuální CV (PDF) čeká na přenos originálního souboru.</p>}
+        {cv ? <a href={cv} target="_blank" rel="noopener noreferrer"><SymbolIcon name="book"/><span>Otevřít CV (PDF)</span><span aria-hidden="true">↗</span></a> : <p className="vz-note">Aktuální CV (PDF) čeká na přenos originálního souboru.</p>}
       </div> : <div className="vz-placeholder"><p className="vz-eyebrow">{p?.subtitle}</p>{slug === "lapse" && <p>Studijní model, nikoli produkční model.</p>}<p>Připravujeme.</p></div>}
   </article>;
 }
