@@ -36,7 +36,7 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
               </div>
               <div className="vz-portrait-main">
                 {variants.map(v=><Image key={v.year} src={v.src} alt="" fill sizes="(max-width: 720px) 55vw, 280px" unoptimized loading="eager"
-                  style={{opacity:v.src===active.src?(upper&&upper.src!==active.src?1-alpha:1):upper&&upper.src===v.src?alpha:0,zIndex:upper?.src===v.src?2:1}}/>)}
+                  style={{transform:v.year===2023?"scaleX(-1)":undefined,opacity:v.src===active.src?(upper&&upper.src!==active.src?1-alpha:1):upper&&upper.src===v.src?alpha:0,zIndex:upper?.src===v.src?2:1}}/>)}
               </div>
             </> : <span className="vz-asset-pending">Autentický portrét čeká na přenos</span>}
           </div>

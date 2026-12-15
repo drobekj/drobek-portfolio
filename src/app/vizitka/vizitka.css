@@ -290,3 +290,28 @@ body:has(.vz) > main { padding: 0; max-width: none; margin: 0; }
   .vz-story-text p { margin-bottom:.75em; }
   .vz-portrait-main { inset:0 17%; }
 }
+
+/* B06/B07: mirror only the displayed authentic portrait; matched front/reverse geometry. */
+html:has(.vz-flip-front),html:has(.vz-rub-return) { scrollbar-gutter:stable; }
+html:has(.vz-rub-return) { overflow-anchor:none;scroll-behavior:auto; }
+.vz-rub-body { display:grid; }
+.vz-rub-reference,.vz-rub-body > .vz-rub-grid { grid-area:1/1;min-width:0; }
+.vz-rub-reference { visibility:hidden;pointer-events:none; }
+.vz-rub-body > .vz-rub-grid { align-items:stretch; }
+.vz-rub-return { margin:0; }
+.vz-rub-return .vz-promise { margin:0; }
+.vz-links { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center; }
+.vz-links > a:first-child { justify-self:end; }
+.vz-links > a:last-child { justify-self:start; }
+.vz-dimension-toggle { color:#a0d7f6; }
+.vz-dimension-toggle:hover { color:white; }
+.vz-dimension-toggle svg { width:30px;height:30px; }
+.vz-dim-reveal[hidden] { display:none; }
+.vz-dim-reveal:not([hidden]) { animation:vz-unroll-up .22s ease-out both; }
+@keyframes vz-unroll-up { from { clip-path:inset(100% 0 0);opacity:.2; } to { clip-path:inset(0);opacity:1; } }
+.vz-rub-scroll-tail { pointer-events:none; }
+@media(max-width:720px) { .vz-rub-reference { display:none; } }
+@media(max-width:600px) {
+  .vz-dimension-toggle svg { width:28px;height:28px; }
+  .vz-links > a { gap:5px;padding-inline:6px; }
+}

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { asset } from "../data";
-import { FlipEntry, LayerHeader } from "../flip-entry";
+import { asset, projects } from "../data";
+import { FlipEntry } from "../flip-entry";
+import { Disciplines, LanguageSwitch, Motto } from "../switches";
+import { DimensionFooter } from "./dimension-footer";
 import { SymbolIcon } from "../icons";
 import { StoryPanel } from "./story-panel";
 
@@ -38,9 +40,19 @@ const dimensions = [
 export default function Rub() {
   const church = asset("kostel.webp");
   return <FlipEntry>
-    <LayerHeader/>
-    <div className="vz-rule"/>
-    <div className="vz-rub-grid">
+    <div className="vz-topbar"><span aria-hidden="true"/><LanguageSwitch/></div>
+    <header className="vz-heading"><h1>Jaroslav Drobek</h1><Disciplines/></header>
+    <div className="vz-rule" aria-hidden="true"/>
+    <div className="vz-rub-body">
+      <div className="vz-rub-reference" aria-hidden="true" inert>
+        <Motto/>
+        <p className="vz-opportunities">Nové nápady · Nové technologie · Nové příležitosti</p>
+        <div className="vz-grid">{projects.map(p=><div key={p.slug} className="vz-card">
+          <div className="vz-art"/>
+          <div className="vz-cardbody"><div><h3>{p.title}</h3><p>{p.subtitle}</p></div><span className="vz-arrow">→</span></div>
+        </div>)}</div>
+      </div>
+      <div className="vz-rub-grid">
       <StoryPanel portrait={asset("portret_2023.jpg")}
         variants={[1990, 2005, 2023, 2035, 2050].flatMap(year => {
           const src = asset("portrait-display-" + year + ".webp") ?? asset(year === 2023 ? "portret_2023.jpg" : "portrait-" + year + ".webp");
@@ -59,14 +71,14 @@ export default function Rub() {
           <span>Farní sbor SCEAV v Orlové</span><span aria-hidden="true">↗</span>
         </a>
       </section>
+      </div>
     </div>
-    <details className="vz-dimensions" open>
-      <summary><span aria-hidden="true">∞</span><h2>Jiná dimenze</h2><span className="vz-expand" aria-hidden="true">⌄</span></summary>
+    <DimensionFooter>
       <div className="vz-dim-grid">{dimensions.map(d => {
         const src = asset(d.file);
         const body = <><div className="vz-dim-art">{src ? <Image src={src} alt="" fill sizes="(max-width: 600px) 92vw, 320px" unoptimized/> : <span className="vz-asset-pending">Originál čeká na přenos</span>}</div><div className="vz-dim-caption"><h3>{d.title}</h3><span aria-hidden="true">›</span></div></>;
         return d.href ? d.external ? <a key={d.title} className="vz-dim-card" href={d.href} target="_blank" rel="noopener noreferrer">{body}</a> : <Link key={d.title} className="vz-dim-card" href={d.href}>{body}</Link> : <div key={d.title} className="vz-dim-card" aria-disabled="true">{body}</div>;
       })}</div>
-    </details>
+    </DimensionFooter>
   </FlipEntry>;
 }

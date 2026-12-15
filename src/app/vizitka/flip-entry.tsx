@@ -8,9 +8,9 @@ export function FlipEntry({ children, front = false }: { children: ReactNode; fr
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    if (front && params.get("flip") !== "left") return;
+    if (front && !["left","right"].includes(params.get("flip") ?? "")) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const sign = !front && params.get("from") === "contact" ? -1 : 1;
+    const sign = (front ? params.get("flip") === "right" : params.get("from") === "contact") ? -1 : 1;
     const animation = ref.current?.animate([
       { transform: "perspective(1600px) rotateY(" + (sign * 82) + "deg)", opacity: .35 },
       { transform: "perspective(1600px) rotateY(0deg)", opacity: 1 }
