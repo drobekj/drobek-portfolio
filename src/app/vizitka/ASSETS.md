@@ -3,7 +3,7 @@
 The owner-provided originals are integrated in the existing development branch. No private roulette thoughts, audio files, or OAuth credentials are included.
 
 - `kostel.webp`: exact new supplied photo; first layer uses it without the former Werner Ullmann overlay. The three other fixed first-layer images remain unchanged.
-- `portret_2023.jpg`: exact source. The four labelled AI age simulations (1990, 2005, 2035, 2050) are derived from this portrait; no simulation is presented as an authentic historical photograph. The timeline crossfades between adjacent years.
+- `portret_2023.jpg`: exact source. The four labelled AI age simulations (1990, 2005, 2035, 2050) are derived from this portrait; no simulation is presented as an authentic historical photograph. The five `portrait-display-*.webp` derivatives are aligned and alpha-masked for the dark reference background (only connected neutral backdrop pixels removed, no facial retouching); the original JPEG and generated source variants are retained unchanged. The timeline crossfades between adjacent years.
 - Three milestone backgrounds and the roulette/jukebox panels: exact rectangular artwork crops of the approved second-layer reference, lossless WebP, no regenerated artwork.
 - `mcr.jpg`: EXIF-oriented and compressed to 1800px long edge; original photograph unchanged outside this display derivative.
 - Six jukebox covers: original supplied imagery only; four square covers cropped from the phone screenshots, two already standalone images; optimized WebP, YouTube links only.

@@ -125,9 +125,11 @@ try{
   assert.equal(await mic.getAttribute("aria-pressed"),"true");
   assert.equal(await mic.getAttribute("aria-label"),"Ukončit diktování");
   await page.evaluate(()=>window.__recognition.onresult({resultIndex:0,results:[Object.assign([{transcript:"První věta."}],{isFinal:true})]}));
+  await page.waitForFunction(()=>document.querySelector(".vz-admin-form textarea").value==="První věta.");
   await page.evaluate(()=>window.__recognition.onresult({resultIndex:1,results:[Object.assign([{transcript:"První věta."}],{isFinal:true}),Object.assign([{transcript:"Druhá věta."}],{isFinal:true})]}));
+  await page.waitForFunction(()=>document.querySelector(".vz-admin-form textarea").value==="První věta. Druhá věta.");
   assert.equal(await page.locator(".vz-admin-form textarea").inputValue(),"První věta. Druhá věta.");
-  await mic.click();assert.equal(await mic.getAttribute("aria-pressed"),"false");
+  await mic.click();await page.waitForFunction(()=>document.querySelector(".vz-mic").getAttribute("aria-pressed")==="false");
   assert.equal(errors.length,0,errors.join("\n"));
   console.log("All Chromium functional and responsive checks passed");
 }finally{

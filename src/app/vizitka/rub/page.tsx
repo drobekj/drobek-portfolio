@@ -43,7 +43,7 @@ export default function Rub() {
     <div className="vz-rub-grid">
       <StoryPanel portrait={asset("portret_2023.jpg")}
         variants={[1990, 2005, 2023, 2035, 2050].flatMap(year => {
-          const src = asset(year === 2023 ? "portret_2023.jpg" : "portrait-" + year + ".webp");
+          const src = asset("portrait-display-" + year + ".webp") ?? asset(year === 2023 ? "portret_2023.jpg" : "portrait-" + year + ".webp");
           return src ? [{ year, src }] : [];
         })}
         milestones={milestones.map(m => ({ title: m.title, href: asset(m.file), image: asset(m.image) }))}

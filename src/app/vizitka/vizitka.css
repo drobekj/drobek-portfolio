@@ -275,3 +275,18 @@ body:has(.vz) > main { padding: 0; max-width: none; margin: 0; }
   .vz-profile svg { width:20px;height:20px; }
   .vz-portrait-main { inset:0 19%; }
 }
+
+/* Visual acceptance refinements: source-derived alpha portraits, no face retouching. */
+.vz-portrait-main { inset:0 20%; mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%); }
+.vz-portrait-main img { object-fit:contain;object-position:center bottom; }
+.vz-portrait-ghost img { object-fit:contain;object-position:center bottom; }
+.vz-portrait-ghost { top:3%;bottom:3%;opacity:.27; }
+.vz-ghost-0,.vz-ghost-3 { opacity:.15; }
+.vz-story-text { line-height:1.52; }
+.vz-story-text p { margin-bottom:.78em; }
+.vz-dim-card:last-child .vz-dim-art img { object-position:center top; }
+@media(max-width:720px) {
+  .vz-story-text { font-size:15px;line-height:1.48;padding-top:10px; }
+  .vz-story-text p { margin-bottom:.75em; }
+  .vz-portrait-main { inset:0 17%; }
+}

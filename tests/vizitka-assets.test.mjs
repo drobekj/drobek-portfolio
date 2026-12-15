@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-const entries=[
+const entries=[["portrait-display-1990.webp","b576d524a86c3345be4d3924647094d2e45c496b"],["portrait-display-2005.webp","094efbb5fb482ed0ad64073239cff8199f4e4f29"],["portrait-display-2023.webp","da0af4ed1d44260c8d8172e3646ad88cecfbdaef"],["portrait-display-2035.webp","da93e6a835418c6a0780589550883e25d3b40ec9"],["portrait-display-2050.webp","1abd249e78b211e6d0a08d36a57db16634f1d932"],
   [
     "12_2026_plain_cv.pdf",
     "54a10033363fd3c44118db80c343fb419033f4a0"
