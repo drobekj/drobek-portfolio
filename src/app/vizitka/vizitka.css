@@ -292,7 +292,7 @@ body:has(.vz) > main { padding: 0; max-width: none; margin: 0; }
 }
 
 /* B06/B07: mirror only the displayed authentic portrait; matched front/reverse geometry. */
-html:has(.vz-flip-front),html:has(.vz-rub-return) { scrollbar-gutter:stable; }
+@media(min-width:721px) { html:has(.vz-flip-front),html:has(.vz-rub-return) { scrollbar-gutter:stable; } }
 html:has(.vz-rub-return) { overflow-anchor:none;scroll-behavior:auto; }
 .vz-rub-body { display:grid; }
 .vz-rub-reference,.vz-rub-body > .vz-rub-grid { grid-area:1/1;min-width:0; }
@@ -313,5 +313,6 @@ html:has(.vz-rub-return) { overflow-anchor:none;scroll-behavior:auto; }
 @media(max-width:720px) { .vz-rub-reference { display:none; } }
 @media(max-width:600px) {
   .vz-dimension-toggle svg { width:28px;height:28px; }
-  .vz-links > a { gap:5px;padding-inline:6px; }
+  .vz-rub-return .vz-links > a { gap:5px;padding-inline:6px; }
+  .vz-flip-front .vz-links { display:flex; }
 }

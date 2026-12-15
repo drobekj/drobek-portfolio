@@ -18,8 +18,8 @@ export function DimensionFooter({children}:{children:ReactNode}) {
     spacer.style.height="0px";
     const desired=Math.max(0,window.scrollY+button.getBoundingClientRect().top-y);
     if(open){
-      const available=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-      spacer.style.height=Math.ceil(Math.max(0,desired-available)+1)+"px";
+      const tailTop=spacer.getBoundingClientRect().top+window.scrollY;
+      spacer.style.height=Math.ceil(Math.max(0,desired+window.innerHeight-tailTop)+1)+"px";
     }
     window.scrollTo({top:desired,behavior:"auto"});
   },[open]);
