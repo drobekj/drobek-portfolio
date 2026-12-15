@@ -9,5 +9,5 @@ export const projects = [
 ] as const;
 export function asset(name: string) {
   return existsSync(join(process.cwd(), "public", "vizitka-assets", name))
-    ? "/vizitka-assets/" + encodeURIComponent(name) : null;
+    ? "/vizitka-assets/" + name.split("/").map(encodeURIComponent).join("/") : null;
 }
