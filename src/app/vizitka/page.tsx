@@ -5,7 +5,7 @@ import { SymbolIcon } from "./icons";
 import { Disciplines, LanguageSwitch, Motto } from "./switches";
 import { QrShare } from "./qr-share";
 import { getVizitkaQr } from "./qr";
-import { FlipEntry } from "./flip-entry";
+import { FlipEntry, FlipLink } from "./flip-entry";
 
 export default function Vizitka() {
   const qr = getVizitkaQr();
@@ -40,9 +40,9 @@ export default function Vizitka() {
     <div className="vz-handshake" aria-hidden="true"><span/><SymbolIcon name="handshake"/><span/></div>
     <p className="vz-promise">Mé schopnosti. Váš přínos. Naše motivace.</p>
     <nav className="vz-links" aria-label="O mně">
-      <Link href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Můj příběh</Link>
+      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Můj příběh</FlipLink>
       <QrShare {...qr}/>
-      <Link href="/vizitka/rub?from=contact"><SymbolIcon name="mail"/>Kontakt</Link>
+      <FlipLink href="/vizitka/rub?from=contact" direction="right"><SymbolIcon name="mail"/>Kontakt</FlipLink>
     </nav>
   </FlipEntry>;
 }

@@ -4,7 +4,8 @@ import { RouletteAdmin } from "./roulette-admin";
 type Color="red"|"black"|"green";
 type Palette={mode:"A"|"B";colors:Color[]};
 type Result={number:number;color:Color;kind:"zero"|"empty"|"thought";title?:string;text:string};
-const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+import { europeanOrder } from "./wheel-order.js";
+const ORDER:readonly number[]=europeanOrder;
 const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const previewColors=Array.from({length:37},(_,n):Color=>n===0?"green":RED.has(n)?"red":"black");
 const STEP=360/37;
@@ -42,7 +43,7 @@ function Wheel({colors,angle,moving,sequence}:{colors:Color[];angle:number;movin
     <div className="vz-wheel-pointer" aria-hidden="true">▼</div>
   </div>;
 }
-export function Roulette(){
+export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
   const [palette,setPalette]=useState<Palette|null>(null);
   const [status,setStatus]=useState("Načítám ruletu…");
   const [angle,setAngle]=useState(0);
@@ -50,7 +51,7 @@ export function Roulette(){
   const [busy,setBusy]=useState(false);
   const [sequence,setSequence]=useState(0);
   const [result,setResult]=useState<Result|null>(null);
-  const [admin,setAdmin]=useState(false);
+  const [admin,setAdmin]=useState(initialAdmin);
   const [refresh,setRefresh]=useState(0);
   const running=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -58,9 +59,6 @@ export function Roulette(){
   useEffect(()=>{
     alive.current=true;
     return ()=>{alive.current=false;if(timer.current)clearTimeout(timer.current);};
-  },[]);
-  useEffect(()=>{
-    if(new URLSearchParams(location.search).has("admin"))setAdmin(true);
   },[]);
   useEffect(()=>{
     const controller=new AbortController();

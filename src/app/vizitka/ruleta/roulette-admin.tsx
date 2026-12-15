@@ -56,7 +56,7 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   return <div className="vz-admin-panel">
     <h3>Správa myšlenek</h3>
     <p role="status">{message}</p>
-    {login&&<a className="vz-spin" href="/vizitka/ruleta/auth/login">Přihlásit se přes Google</a>}
+    {login&&<form method="get" action="/vizitka/ruleta/auth/login"><button className="vz-spin" type="submit">Přihlásit se přes Google</button></form>}
     {data && <>
       <div className="vz-admin-actions"><button type="button" onClick={load} disabled={busy}>Obnovit seznam</button><button type="button" onClick={logout}>Odhlásit</button></div>
       {data.etag===null?<label className="vz-import">Prvotní import originálního JSON<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void importFile(e.target.files?.[0]??null)}/></label>:<>
