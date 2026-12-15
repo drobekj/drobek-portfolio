@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { chromium } from "playwright";
+
+const base="http://127.0.0.1:3137";
+const screenshots="/tmp/vizitka-browser";
+mkdirSync(screenshots,{recursive:true});
+const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","-p","3137","-H","127.0.0.1"],{stdio:"inherit"});
+let browser;
+async function ready(){
+  for(let i=0;i<60;i++){try{if((await fetch(base+"/vizitka")).ok)return;}catch{}await new Promise(r=>setTimeout(r,500));}
+  throw Error("Next server failed to start");
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function loaded(page,selector){
+  await page.locator(selector).first().waitFor({state:"visible"});
+  await page.waitForFunction(()=>[...document.querySelectorAll(".vz img")].every(i=>!i.complete||i.naturalWidth>0));
+  await page.waitForTimeout(300);
+}
+async function fit(page,w,h,front=false){
+  await page.setViewportSize({width:w,height:h});
+  await page.waitForTimeout(100);
+  const x=await page.evaluate(()=>{
+    const motto=document.querySelector(".vz-motto h2");
+    const content=document.querySelector(".vz-flip-front");
+    const bounds=[...document.querySelectorAll(".vz-card,.vz-rub-panel,.vz-dim-card,.vz-track")].filter(e=>!e.closest("[aria-hidden=true]")).map(e=>e.getBoundingClientRect());
+    return {width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,contentBottom:content?.getBoundingClientRect().bottom,mottoHeight:motto?.getBoundingClientRect().height,lineHeight:motto?parseFloat(getComputedStyle(motto).lineHeight):null,left:Math.min(...bounds.map(b=>b.left)),right:Math.max(...bounds.map(b=>b.right))};
+  });
+  assert.ok(x.width<=w+1&&x.left>=-1&&x.right<=w+1,JSON.stringify({w,h,x}));
+  if(front){assert.ok(x.contentBottom<=h+1&&x.height<=h+2,JSON.stringify({w,h,x}));assert.ok(x.mottoHeight<=x.lineHeight+1,JSON.stringify(x));}
+  console.log("viewport pass",w,h,front?"front":"detail");
+}
+try{
+  await ready();
+  browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({viewport:{width:1280,height:1000}});
+  const page=await context.newPage();page.setDefaultTimeout(7000);
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(base+"/vizitka");await loaded(page,".vz-flip-front");
+  assert.equal(await page.locator(".vz-card").count(),4);
+  assert.equal(await page.locator('img[src="/vizitka-assets/kostel.webp"]').count(),1);
+  assert.equal(await page.locator(".vz-credit").count(),0);
+  for(const [w,h] of [[360,640],[375,667],[390,844],[412,915],[430,932]])await fit(page,w,h,true);
+  await page.locator(".vz-language").click();assert.ok((await page.locator(".vz-motto h2").innerText()).includes("Who I am"));
+  await fit(page,360,640,true);await page.locator(".vz-language").click();
+  await page.setViewportSize({width:1280,height:1000});
+  await page.screenshot({path:screenshots+"/front-desktop.png",fullPage:true});
+  await page.locator(".vz-qr-trigger").click();assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),true);
+  assert.equal(await page.locator(".vz-qr-url").getAttribute("href"),"https://drobek-portfolio.vercel.app/vizitka");
+  await page.keyboard.press("Escape");assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),false);
+  await page.getByRole("link",{name:"Můj příběh",exact:true}).click();
+  await page.waitForURL("**/vizitka/rub?from=story");await loaded(page,".vz-story-rotor");await page.waitForTimeout(400);
+  const before=await page.locator(".vz-rub-contact").boundingBox();
+  assert.equal(await page.locator(".vz-portrait-main img").count(),5);
+  assert.equal(await page.locator(".vz-milestones a").count(),3);
+  assert.equal(await page.locator(".vz-profiles a").count(),3);
+  assert.equal(await page.locator(".vz-dim-card").count(),3);
+  assert.ok((await page.locator(".vz-bible").innerText()).includes("„… čas boření a čas stavení …“"));
+  await page.screenshot({path:screenshots+"/rub-desktop.png",fullPage:true});
+  await page.locator(".vz-story-front .vz-story-toggle").click();await page.waitForTimeout(600);
+  assert.equal(await page.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
+  assert.equal(await page.locator(".vz-story-front").evaluate(e=>e.inert),true);
+  const after=await page.locator(".vz-rub-contact").boundingBox();
+  for(const k of ["x","y","width","height"])assert.ok(Math.abs(before[k]-after[k])<1.1,"Contact shifted: "+k);
+  await page.screenshot({path:screenshots+"/story-reverse.png",fullPage:true});
+  await page.locator(".vz-story-rear .vz-story-toggle").click();await page.waitForTimeout(600);
+  const slider=page.locator(".vz-timeline input");
+  await slider.focus();await slider.press("Home");assert.equal(await page.locator(".vz-year-labels strong").innerText(),"1990");
+  await slider.press("ArrowRight");assert.equal(await page.locator(".vz-year-labels strong").innerText(),"1991");
+  const opacities=await page.locator(".vz-portrait-main img").evaluateAll(els=>els.map(e=>Number(e.style.opacity)));
+  assert.ok(opacities.some(v=>v>0&&v<1),"Adjacent ages must blend");
+  await slider.press("End");assert.equal(await page.locator(".vz-year-labels strong").innerText(),"2050");
+  for(let i=0;i<27;i++)await slider.press("ArrowLeft");
+  assert.equal(await page.locator(".vz-year-labels strong").innerText(),"2023");
+  const summary=page.locator(".vz-dimensions summary");
+  await summary.click();assert.equal(await page.locator(".vz-dimensions").evaluate(e=>e.open),false);
+  await summary.click();assert.equal(await page.locator(".vz-dimensions").evaluate(e=>e.open),true);
+  for(const w of [360,390,430])await fit(page,w,844);
+  await page.screenshot({path:screenshots+"/rub-mobile.png",fullPage:true});
+  await page.setViewportSize({width:1280,height:1000});
+  await page.getByRole("link",{name:"Zpět",exact:false}).first().click();await page.waitForURL("**/vizitka?flip=left");await loaded(page,".vz-flip-front");
+  await page.getByRole("link",{name:"Kontakt",exact:true}).click();await page.waitForURL("**/vizitka/rub?from=contact");await loaded(page,".vz-story-rotor");
+  await page.goto(base+"/vizitka/jukebox");await loaded(page,".vz-track");assert.equal(await page.locator(".vz-track").count(),6);
+  assert.deepEqual(await page.locator(".vz-track").evaluateAll(a=>a.map(e=>e.href)),["https://youtu.be/YwDlGuGtJlY","https://youtu.be/8EJQtiJqF8s","https://youtu.be/7WXydBfsdKo","https://youtu.be/thCQGH5dhZM","https://youtu.be/mC0xJ-rPA0c","https://youtu.be/bNSLO-eiLIM"]);
+  await page.screenshot({path:screenshots+"/jukebox-desktop.png",fullPage:true});
+  for(const w of [360,390,430])await fit(page,w,844);
+  await page.screenshot({path:screenshots+"/jukebox-mobile.png",fullPage:true});
+
+  // Synthetic response only in the isolated test browser. No real credentials, posts,
+  // or auth bypass are injected in application code. Real Preview API is tested separately.
+  let spinMs=0;
+  const colors=Array.from({length:37},(_,n)=>n===0?"green":n<=15?"red":"black");
+  await page.route("**/vizitka/ruleta/api",async route=>{
+    const post=route.request().method()==="POST";
+    if(post)spinMs+=9000;
+    await route.fulfill({json:{mode:"A",colors,spinMs,...(post?{number:0,color:"green",kind:"zero",text:"Bůh je s tebou!"}:{})}});
+  });
+  await page.setViewportSize({width:1280,height:1000});await page.goto(base+"/vizitka/ruleta");await loaded(page,".vz-wheel-svg");
+  const start=Date.now();await page.getByRole("button",{name:"Zatočit",exact:true}).click();
+  await page.locator(".vz-result-number").waitFor({timeout:15000});
+  const duration=Date.now()-start;assert.ok(duration>=8000&&duration<=11000,"Spin duration: "+duration);
+  assert.equal(await page.locator(".vz-result-number").innerText(),"0");
+  assert.ok((await page.locator(".vz-result").innerText()).includes("Bůh je s tebou!"));
+  console.log("simulated roulette spin elapsed",duration);
+  await page.screenshot({path:screenshots+"/roulette-desktop.png",fullPage:true});
+  await fit(page,390,844);await page.screenshot({path:screenshots+"/roulette-mobile.png",fullPage:true});
+  await page.emulateMedia({reducedMotion:"reduce"});const reduced=Date.now();await page.getByRole("button",{name:"Zatočit",exact:true}).click();
+  await page.locator(".vz-result-number").waitFor();assert.ok(Date.now()-reduced<2000,"Reduced motion must be immediate");
+
+  // Test mic icon and final-only continuous speech with a synthetic browser recognition object.
+  await page.addInitScript(()=>{
+    class FakeRecognition {
+      start(){window.__recognition=this;}
+      stop(){this.onend?.();}
+      abort(){this.onend?.();}
+    }
+    window.SpeechRecognition=FakeRecognition;
+  });
+  const state={version:1,posts:[{id:"synthetic",title:"Synthetic",text:"Test only"}],assignments:{synthetic:1},spinMs:0};
+  await page.route("**/vizitka/ruleta/admin",route=>route.fulfill({json:{state,etag:"test-revision"}}));
+  await page.goto(base+"/vizitka/ruleta?admin=1");
+  const mic=page.locator(".vz-mic");await mic.waitFor();await mic.click();
+  assert.equal(await mic.getAttribute("aria-pressed"),"true");
+  assert.equal(await mic.getAttribute("aria-label"),"Ukončit diktování");
+  await page.evaluate(()=>window.__recognition.onresult({resultIndex:0,results:[Object.assign([{transcript:"První věta."}],{isFinal:true})]}));
+  await page.evaluate(()=>window.__recognition.onresult({resultIndex:1,results:[Object.assign([{transcript:"První věta."}],{isFinal:true}),Object.assign([{transcript:"Druhá věta."}],{isFinal:true})]}));
+  assert.equal(await page.locator(".vz-admin-form textarea").inputValue(),"První věta. Druhá věta.");
+  await mic.click();assert.equal(await mic.getAttribute("aria-pressed"),"false");
+  assert.equal(errors.length,0,errors.join("\n"));
+  console.log("All Chromium functional and responsive checks passed");
+}finally{
+  await browser?.close();
+  server.kill("SIGTERM");
+  await sleep(100);
+}

@@ -32,3 +32,16 @@ jobs:
           fi
       - run: npm run build
       - run: npm run test:vizitka
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test Vizitka in Chromium
+        run: node tests/vizitka-browser.mjs
+      - name: Store browser test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vizitka-browser-screenshots
+          path: /tmp/vizitka-browser/
+          if-no-files-found: ignore
