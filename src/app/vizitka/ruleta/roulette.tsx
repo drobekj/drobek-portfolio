@@ -15,7 +15,7 @@ function sector(a:number) {
   const p=point(156,a-STEP/2),q=point(156,a+STEP/2),r=point(103,a+STEP/2),s=point(103,a-STEP/2);
   return `M${p.join(" ")} A156 156 0 0 1 ${q.join(" ")} L${r.join(" ")} A103 103 0 0 0 ${s.join(" ")} Z`;
 }
-function Wheel({colors,angle,moving,sequence}:{colors:Color[];angle:number;moving:boolean;sequence:number}){
+function Wheel({colors,angle,moving,sequence,onComplete}:{colors:Color[];angle:number;moving:boolean;sequence:number;onComplete:()=>void}){
   return <div className="vz-wheel-stage">
     <div className="vz-wheel-perspective">
       <svg viewBox="0 0 400 400" className="vz-wheel-svg" role="img" aria-label="Evropská ruleta, 37 polí">
@@ -27,7 +27,7 @@ function Wheel({colors,angle,moving,sequence}:{colors:Color[];angle:number;movin
         <circle cx="200" cy="200" r="196" fill="url(#vz-wood)" stroke="#d7a259" strokeWidth="4"/>
         <circle cx="200" cy="200" r="180" fill="#14171a" stroke="#ad7338" strokeWidth="5"/>
         <circle cx="200" cy="200" r="169" fill="#71502e" stroke="#e1b77a" strokeWidth="2"/>
-        <g style={{transformOrigin:"200px 200px",transform:`rotate(${angle}deg)`,transition:moving?"transform 4s cubic-bezier(.12,.72,.15,1)":"none"}}>
+        <g style={{transformOrigin:"200px 200px",transform:`rotate(${angle}deg)`,transition:moving?"transform 3.3s cubic-bezier(.12,.72,.15,1)":"none"}}>
           {ORDER.map((n,i)=>{
             const a=i*STEP;const [x,y]=point(140,a);
             return <g key={n}><path d={sector(a)} fill={fill[colors[n]??"black"]} stroke="#dab374" strokeWidth="1.2"/><text x={x} y={y} fill="#fff" fontSize="12" fontWeight="bold" textAnchor="middle" dominantBaseline="central" transform={`rotate(${a} ${x} ${y})`}>{n}</text><circle cx={point(118,a)[0]} cy={point(118,a)[1]} r="2" fill="#bdad89"/></g>;
@@ -37,7 +37,7 @@ function Wheel({colors,angle,moving,sequence}:{colors:Color[];angle:number;movin
         </g>
         <circle cx="200" cy="200" r="46" fill="url(#vz-metal)" stroke="#ffe0a6" strokeWidth="2"/>
         <path d="M194 198h12l-2-36 17-11-7-8-14 8-14-8-7 8 17 11Z" fill="url(#vz-metal)" stroke="#68421e" strokeWidth="2"/>
-        {sequence>0 && <g key={sequence} className={moving?"vz-ball-orbit":undefined} style={{transformOrigin:"200px 200px"}}><circle className={moving?"vz-ball-bounce":undefined} cx="200" cy="82" r="8" fill="url(#vz-ball)" stroke="#fff4dd" strokeWidth="1"/></g>}
+        {sequence>0 && <g key={sequence} className={moving?"vz-ball-orbit":undefined} style={{transformOrigin:"200px 200px"}} onAnimationEnd={e=>{if(e.target===e.currentTarget && e.animationName==="vz-orbit")onComplete();}}><circle className={moving?"vz-ball-bounce":undefined} cx="200" cy="82" r="8" fill="url(#vz-ball)" stroke="#fff4dd" strokeWidth="1"/></g>}
       </svg>
     </div>
     <div className="vz-wheel-pointer" aria-hidden="true">▼</div>
@@ -55,6 +55,7 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
   const [refresh,setRefresh]=useState(0);
   const running=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const pending=useRef<Result|null>(null);
   const alive=useRef(true);
   useEffect(()=>{
     alive.current=true;
@@ -69,6 +70,13 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
     }).catch(e=>{if(!controller.signal.aborted){setPalette(null);setStatus(e instanceof Error?e.message:"Ruleta není dostupná.");}});
     return ()=>controller.abort();
   },[refresh]);
+  function finish(){
+    const next=pending.current;
+    if(!next || !alive.current)return;
+    pending.current=null;
+    if(timer.current){clearTimeout(timer.current);timer.current=null;}
+    setMoving(false);setResult(next);setBusy(false);running.current=false;
+  }
   async function draw(){
     if(running.current||!palette)return;
     running.current=true;setBusy(true);setStatus("");setResult(null);
@@ -82,15 +90,17 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
       setPalette({mode:body.mode,colors:body.colors});
       setSequence(v=>v+1);setMoving(!reduced);
       setAngle(old=>old+1080+((target-old%360+360)%360));
-      const finish=()=>{setMoving(false);setResult(body);setBusy(false);running.current=false;};
-      if(reduced)finish();else timer.current=setTimeout(finish,4100);
+      pending.current=body;
+      // Publish only after the actual orbit animation ends. The timer is a fallback
+      // for browsers that suppress animationend or change the motion preference mid-spin.
+      if(reduced)finish();else timer.current=setTimeout(finish,3500);
     }catch(e){if(alive.current){setStatus(e instanceof Error?e.message:"Losování selhalo.");setBusy(false);running.current=false;}}
   }
   return <section className="vz-roulette">
     <div className="vz-roulette-heading"><h2>Ruleta</h2><button className="vz-corner-control" type="button" aria-pressed={admin} onClick={()=>{setAdmin(v=>!v);if(admin)setRefresh(v=>v+1);}} disabled={busy}>↻ {admin?"Ruleta":"Správa"}</button></div>
     <div key={admin?"admin":"wheel"} className="vz-story-flip">
       {admin ? <RouletteAdmin onChanged={()=>setRefresh(v=>v+1)}/> : <>
-        <Wheel colors={palette?.colors??previewColors} angle={angle} moving={moving} sequence={sequence}/>
+        <Wheel colors={palette?.colors??previewColors} angle={angle} moving={moving} sequence={sequence} onComplete={finish}/>
         <button className="vz-spin" type="button" disabled={!palette||busy} onClick={draw}>{busy?"Kolo se otáčí…":"Zatočit"}</button>
         {!palette && <p className="vz-note">Náhled kola · losování není aktivní</p>}
         <div className="vz-result" aria-live="polite">
