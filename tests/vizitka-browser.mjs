@@ -118,8 +118,26 @@ try{
     }
     window.SpeechRecognition=FakeRecognition;
   });
-  const state={version:1,posts:[{id:"synthetic",title:"Synthetic",text:"Test only"}],assignments:{synthetic:1},spinMs:0};
-  await page.route("**/vizitka/ruleta/admin",route=>route.fulfill({json:{state,etag:"test-revision"}}));
+  let state={version:1,posts:[{id:"synthetic",title:"Synthetic",text:"Test only"}],assignments:{synthetic:1},spinMs:0};
+  let revision=0,failNextDelete=false;
+  const mutations=[];
+  await page.route("**/vizitka/ruleta/admin",async route=>{
+    if(route.request().method()==="POST"){
+      const request=route.request().postDataJSON();
+      assert.equal(request.etag,"test-revision-"+revision);
+      const op=request.operation;mutations.push(op);
+      if(op.action==="add"){
+        state={...state,posts:[...state.posts,{id:"added",...op.post}],assignments:{...state.assignments,added:2}};
+      }else if(op.action==="edit"){
+        state={...state,posts:state.posts.map(p=>p.id===op.id?{...p,...op.post}:p)};
+      }else if(op.action==="delete"){
+        if(failNextDelete){failNextDelete=false;return route.fulfill({status:409,json:{error:"Test konfliktu"}});}
+        state={...state,posts:state.posts.filter(p=>!op.ids.includes(p.id)),assignments:Object.fromEntries(Object.entries(state.assignments).filter(([id])=>!op.ids.includes(id)))};
+      }else throw Error("Unexpected admin mutation "+op.action);
+      revision++;
+    }
+    await route.fulfill({json:{state,etag:"test-revision-"+revision}});
+  });
   await page.goto(base+"/vizitka/ruleta?admin=1");
   const mic=page.locator(".vz-mic");await mic.waitFor();await mic.click();
   assert.equal(await mic.getAttribute("aria-pressed"),"true");
@@ -130,6 +148,43 @@ try{
   await page.waitForFunction(()=>document.querySelector(".vz-admin-form textarea").value==="První věta. Druhá věta.");
   assert.equal(await page.locator(".vz-admin-form textarea").inputValue(),"První věta. Druhá věta.");
   await mic.click();await page.waitForFunction(()=>document.querySelector(".vz-mic").getAttribute("aria-pressed")==="false");
+
+  // Exercise the real admin UI with an isolated stateful HTTP fixture; no live Blob writes.
+  const form=page.locator(".vz-admin-form");
+  const list=page.locator(".vz-admin-list");
+  await form.getByLabel("Nadpis").fill("Nový test");
+  await form.getByRole("button",{name:"Uložit",exact:true}).click();
+  await list.getByText("Nový test",{exact:true}).waitFor();
+  assert.equal(mutations.at(-1).action,"add");
+  assert.equal(mutations.at(-1).post.text,"První věta. Druhá věta.");
+  const added=list.locator(".vz-admin-item").filter({hasText:"Nový test"});
+  await added.getByRole("button",{name:"Upravit"}).click();
+  await form.getByLabel("Nadpis").fill("Upravený test");
+  await form.getByLabel("Text",{exact:true}).fill("Upravený obsah");
+  await form.getByRole("button",{name:"Uložit",exact:true}).click();
+  await list.getByText("Upravený test",{exact:true}).waitFor();
+  assert.equal(mutations.at(-1).id,"added");
+  assert.equal(mutations.at(-1).post.text,"Upravený obsah");
+  await form.getByLabel("Nadpis").fill("Rozpracováno");
+  await form.getByLabel("Text",{exact:true}).fill("Nezahodit při mazání");
+  await list.getByRole("checkbox",{name:"Upravený test"}).check();
+  await page.getByRole("button",{name:"Smazat vybrané (1)",exact:true}).click();
+  await page.getByRole("button",{name:"Zrušit",exact:true}).click();
+  assert.equal(mutations.length,2,"Cancel must not mutate");
+  await page.getByRole("button",{name:"Smazat vybrané (1)",exact:true}).click();
+  failNextDelete=true;
+  await page.getByRole("button",{name:"Potvrdit smazání",exact:true}).click();
+  await page.getByText("Test konfliktu",{exact:true}).waitFor();
+  assert.equal(await list.getByText("Upravený test",{exact:true}).count(),1);
+  assert.equal(await form.getByLabel("Text",{exact:true}).inputValue(),"Nezahodit při mazání");
+  await page.getByRole("button",{name:"Potvrdit smazání",exact:true}).click();
+  await page.getByText("Smazáno: 1 příspěvků.",{exact:true}).waitFor();
+  assert.equal(await list.getByText("Upravený test",{exact:true}).count(),0);
+  assert.equal(await list.getByText("Synthetic",{exact:true}).count(),1);
+  assert.deepEqual(mutations.at(-1),{action:"delete",ids:["added"]});
+  assert.equal(await form.getByLabel("Nadpis").inputValue(),"Rozpracováno");
+  assert.equal(await form.getByLabel("Text",{exact:true}).inputValue(),"Nezahodit při mazání");
+  console.log("Admin browser CRUD, cancel, conflict and draft preservation passed");
   assert.equal(errors.length,0,errors.join("\n"));
   console.log("All Chromium functional and responsive checks passed");
 }finally{
