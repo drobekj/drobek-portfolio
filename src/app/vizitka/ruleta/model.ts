@@ -1,12 +1,20 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 
 export type Thought = { id: string; title: string; text: string; category?: string; date?: string; editorial_note?: string; project?: string };
-export type RouletteState = { version: 1; posts: Thought[]; assignments: Record<string, number> };
+export type RouletteState = { version: 1; posts: Thought[]; assignments: Record<string, number>; spinMs: number };
 export type WheelColor = "red" | "black" | "green";
 import { europeanOrder } from "./wheel-order.js";
 export { europeanOrder };
 const standardRed = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
-export const emptyState = (): RouletteState => ({ version: 1, posts: [], assignments: {} });
+export const emptyState = (): RouletteState => ({ version: 1, posts: [], assignments: {}, spinMs: 0 });
+// Nominal wheel animation time per accepted draw, not page dwell time.
+export const SPIN_MS = 3300;
+export const contentRevision = (state: RouletteState) => createHash("sha256").update(JSON.stringify([state.posts,state.assignments])).digest("hex");
+export function countSpin(state: RouletteState): RouletteState {
+  const spinMs = state.spinMs + SPIN_MS;
+  if (!Number.isSafeInteger(spinMs)) throw Error("Invalid spin time");
+  return {...state, spinMs};
+}
 type Draw = (max: number) => number;
 export const secureDraw: Draw = max => randomInt(max);
 
@@ -49,7 +57,7 @@ export function reconcile(previous: RouletteState, posts: Thought[], draw: Draw 
       assignments[post.id] = free.splice(at,1)[0];
     }
   }
-  return { version: 1, posts, assignments };
+  return { version: 1, posts, assignments, spinMs: previous.spinMs };
 }
 export function decodeState(value: unknown): RouletteState {
   if (!value || typeof value !== "object") throw Error("Neplatný stav rulety.");
@@ -64,13 +72,15 @@ export function decodeState(value: unknown): RouletteState {
     used.add(n); assignments[id] = n;
   }
   if (posts.length <= 36 && Object.keys(assignments).length !== posts.length) throw Error("Neúplné přiřazení.");
-  return { version:1, posts, assignments };
+  const spinMs = s.spinMs === undefined ? 0 : s.spinMs;
+  if (typeof spinMs !== "number" || !Number.isSafeInteger(spinMs) || spinMs < 0) throw Error("Neplatná statistika.");
+  return { version:1, posts, assignments, spinMs };
 }
 export function wheel(state: RouletteState) {
   const occupied = new Set(Object.values(state.assignments));
   const mode = state.posts.length <= 36 ? "A" : "B";
   const colors: WheelColor[] = Array.from({length:37}, (_,n) => n === 0 ? "green" : (mode === "A" ? occupied.has(n) : standardRed.has(n)) ? "red" : "black");
-  return { mode, colors };
+  return { mode, colors, spinMs: state.spinMs };
 }
 export function spin(state: RouletteState, draw: Draw = secureDraw) {
   const number = draw(37);

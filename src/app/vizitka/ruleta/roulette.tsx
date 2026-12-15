@@ -2,7 +2,8 @@
 import { useEffect,useRef,useState, type CSSProperties } from "react";
 import { RouletteAdmin } from "./roulette-admin";
 type Color="red"|"black"|"green";
-type Palette={mode:"A"|"B";colors:Color[]};
+type Palette={mode:"A"|"B";colors:Color[];spinMs:number};
+function formatSpinTime(ms:number){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,"0")).join(":");}
 type Result={number:number;color:Color;kind:"zero"|"empty"|"thought";title?:string;text:string};
 import { europeanOrder } from "./wheel-order.js";
 const ORDER:readonly number[]=europeanOrder;
@@ -87,7 +88,7 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
       if(!alive.current)return;
       const target=(360-ORDER.indexOf(body.number)*STEP)%360;
       const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setPalette({mode:body.mode,colors:body.colors});
+      setPalette({mode:body.mode,colors:body.colors,spinMs:body.spinMs});
       setSequence(v=>v+1);setMoving(!reduced);
       setAngle(old=>old+1080+((target-old%360+360)%360));
       pending.current=body;
@@ -103,6 +104,7 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
         <Wheel colors={palette?.colors??previewColors} angle={angle} moving={moving} sequence={sequence} onComplete={finish}/>
         <button className="vz-spin" type="button" disabled={!palette||busy} onClick={draw}>{busy?"Kolo se otáčí…":"Zatočit"}</button>
         {!palette && <p className="vz-note">Náhled kola · losování není aktivní</p>}
+        {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title="Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (3,3 s za losování)">Celkem v pohybu: {formatSpinTime(palette.spinMs)}</p>}
         <div className="vz-result" aria-live="polite">
           {status && <p>{status}</p>}
           {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{result.title}</h3>}<p>{result.text}</p></>}

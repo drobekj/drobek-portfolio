@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyState,reconcile,spin,wheel,decodeState,applyOperation,europeanOrder} from "../src/app/vizitka/ruleta/model.ts";
+import {emptyState,reconcile,spin,wheel,decodeState,applyOperation,europeanOrder,countSpin,contentRevision,SPIN_MS} from "../src/app/vizitka/ruleta/model.ts";
 const posts=n=>Array.from({length:n},(_,i)=>({id:String(i+1),title:"Test "+(i+1),text:"Synthetic "+(i+1)}));
 test("37 unique authentic wheel pockets",()=>{assert.equal(europeanOrder.length,37);assert.equal(new Set(europeanOrder).size,37);assert.equal(europeanOrder[1],32);});
 test("A: 15 occupied, zero, all empty and occupied results, stable assignments",()=>{
@@ -29,4 +29,17 @@ test("36 to 37 and back with new surviving ID",()=>{
  const b=reconcile(a,posts(37),()=>0);
  const c=reconcile(b,b.posts.filter(p=>p.id!=="1"),()=>0);
  assert.equal(c.assignments["37"],1);assert.equal(c.assignments["2"],2);
+});
+
+test("legacy state, aggregate time, content revision independent of spins, preserves counter on edit",()=>{
+ const a=decodeState({version:1,posts:posts(1),assignments:{"1":6}});
+ assert.equal(a.spinMs,0);
+ const b=countSpin(countSpin(a));assert.equal(b.spinMs,2*SPIN_MS);assert.equal(wheel(b).spinMs,2*SPIN_MS);
+ assert.equal(contentRevision(a),contentRevision(b));
+ const c=applyOperation(b,{action:"edit",id:"1",post:{title:"Changed"}});
+ assert.equal(c.spinMs,b.spinMs);assert.equal(c.assignments["1"],6);assert.notEqual(contentRevision(c),contentRevision(b));
+ const d=applyOperation(c,{action:"add",post:{title:"New",text:"Synthetic"}});
+ assert.equal(d.spinMs,b.spinMs);assert.equal(d.assignments["1"],6);assert.notEqual(d.assignments[d.posts[1].id],6);
+ assert.deepEqual(decodeState(JSON.parse(JSON.stringify(d))),d);
+ assert.throws(()=>decodeState({...d,spinMs:-1}));
 });

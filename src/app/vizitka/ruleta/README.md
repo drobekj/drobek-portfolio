@@ -9,3 +9,8 @@ No authentic thoughts are committed. The initial JSON in the user's Library was 
 
 ## Backlog (2026-12-15)
 - Replace the text dictation control with a microphone-only icon; retain accessible start/stop labels, active recording state, and keyboard support. Visual refinement deferred per owner request.
+
+- Active microphone icon must visibly switch to a stop square or animated waveform during recording, including an accessible stop label and reduced-motion behavior.
+
+## Aggregate wheel time
+The single private state JSON now optionally reads `spinMs` (legacy files default to zero). Each accepted server draw increments it by the nominal animation time of 3300 ms, not visitor dwell time or measured client rendering. No visitor IDs or individual draw history. Admin content revision excludes the counter; both writers retain conditional Blob writes using canonical head metadata and bounded retry. The counter starts at zero when first deployed; historical spins cannot be reconstructed.
