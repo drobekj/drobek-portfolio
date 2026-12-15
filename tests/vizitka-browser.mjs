@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { chromium }=createRequire(import.meta.url)(process.env.VZ_PLAYWRIGHT_MODULE??"playwright");
 
 const base="http://127.0.0.1:3137";
 const screenshots="/tmp/vizitka-browser";
