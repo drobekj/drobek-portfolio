@@ -102,7 +102,19 @@ export async function finishAuth(req: NextRequest) {
       body:new URLSearchParams({code,client_id:c.clientId,client_secret:c.clientSecret,
         redirect_uri:c.origin+"/vizitka/ruleta/auth/callback",grant_type:"authorization_code",code_verifier:tx.verifier})
     }).catch(() => { throw new AuthFailure("token_exchange_unavailable"); });
-    if (!exchange.ok) throw new AuthFailure("token_exchange_rejected");
+    if (!exchange.ok) {
+      // Only a fixed allowlist of OAuth error codes and the HTTP status are logged.
+      // Never log Google's error_description, response body or request credentials.
+      let providerCode = "unknown";
+      try {
+        const errorBody = await exchange.json();
+        if (typeof errorBody.error === "string" && ["invalid_client","invalid_grant","invalid_request","unauthorized_client","unsupported_grant_type","redirect_uri_mismatch","access_denied","server_error","temporarily_unavailable"].includes(errorBody.error)) {
+          providerCode = errorBody.error;
+        }
+      } catch { /* No parseable error code. */ }
+      console.warn("[vizitka-oauth] token exchange:", exchange.status, providerCode);
+      throw new AuthFailure("token_exchange_rejected");
+    }
     const token=await exchange.json();
     if (typeof token.id_token!=="string") throw new AuthFailure("token_missing");
     const sub=await verifyGoogleIdToken(token.id_token,c,tx.nonce);
