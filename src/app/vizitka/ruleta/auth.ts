@@ -58,22 +58,28 @@ export function startAuth(req: NextRequest) {
   response.headers.set("Cache-Control","no-store");
   return response;
 }
+type AuthFailureCode = "callback_origin" | "transaction_cookie_missing" | "transaction_invalid" | "provider_denied" | "state_mismatch" | "code_missing" | "token_exchange_rejected" | "token_exchange_unavailable" | "token_missing" | "token_invalid" | "signing_algorithm" | "google_keys_unavailable" | "signature_invalid" | "issuer_invalid" | "audience_invalid" | "token_time_invalid" | "nonce_mismatch" | "email_unverified" | "subject_mismatch" | "unexpected";
+class AuthFailure extends Error {
+  constructor(readonly code: AuthFailureCode) { super(code); }
+}
 async function verifyGoogleIdToken(token: string, c: Config, nonce: string) {
   const [header,payload,signature,...extra] = token.split(".");
-  if (!header || !payload || !signature || extra.length) throw Error("Invalid token");
+  if (!header || !payload || !signature || extra.length) throw new AuthFailure("token_invalid");
   const h=JSON.parse(Buffer.from(header,"base64url").toString("utf8"));
-  if (h.alg!=="RS256" || typeof h.kid!=="string") throw Error("Invalid signing algorithm");
+  if (h.alg!=="RS256" || typeof h.kid!=="string") throw new AuthFailure("signing_algorithm");
   const response=await fetch("https://www.googleapis.com/oauth2/v3/certs",{cache:"no-store",signal:AbortSignal.timeout(10000)});
-  if (!response.ok) throw Error("Google keys unavailable");
+  if (!response.ok) throw new AuthFailure("google_keys_unavailable");
   const keys=(await response.json()).keys as (JsonWebKey & {kid?:string;alg?:string})[];
   const jwk=keys.find(k=>k.kid===h.kid && k.kty==="RSA" && (!k.alg || k.alg==="RS256"));
-  if (!jwk || !verify("RSA-SHA256",Buffer.from(header+"."+payload),createPublicKey({key:jwk,format:"jwk"}),Buffer.from(signature,"base64url"))) throw Error("Invalid signature");
+  if (!jwk || !verify("RSA-SHA256",Buffer.from(header+"."+payload),createPublicKey({key:jwk,format:"jwk"}),Buffer.from(signature,"base64url"))) throw new AuthFailure("signature_invalid");
   const p=JSON.parse(Buffer.from(payload,"base64url").toString("utf8"));
   const now=Math.floor(Date.now()/1000);
-  if (!["https://accounts.google.com","accounts.google.com"].includes(p.iss) || p.aud!==c.clientId ||
-      (p.azp && p.azp!==c.clientId) || typeof p.exp!=="number" || p.exp<=now ||
-      typeof p.iat!=="number" || p.iat>now+60 || p.nonce!==nonce ||
-      p.email_verified!==true || typeof p.sub!=="string" || p.sub!==c.adminSub) throw Error("Account not authorized");
+  if (!["https://accounts.google.com","accounts.google.com"].includes(p.iss)) throw new AuthFailure("issuer_invalid");
+  if (p.aud!==c.clientId || (p.azp && p.azp!==c.clientId)) throw new AuthFailure("audience_invalid");
+  if (typeof p.exp!=="number" || p.exp<=now || typeof p.iat!=="number" || p.iat>now+60) throw new AuthFailure("token_time_invalid");
+  if (p.nonce!==nonce) throw new AuthFailure("nonce_mismatch");
+  if (p.email_verified!==true) throw new AuthFailure("email_unverified");
+  if (typeof p.sub!=="string" || p.sub!==c.adminSub) throw new AuthFailure("subject_mismatch");
   return p.sub as string;
 }
 export async function finishAuth(req: NextRequest) {
@@ -82,22 +88,30 @@ export async function finishAuth(req: NextRequest) {
   const failed=()=>NextResponse.redirect(c.origin+"/vizitka/ruleta?admin=denied");
   let response=failed();
   try {
-    const tx=readSigned(req.cookies.get(TX)?.value,c.secret);
+    if (req.nextUrl.origin!==c.origin) throw new AuthFailure("callback_origin");
+    if (req.nextUrl.searchParams.has("error")) throw new AuthFailure("provider_denied");
+    const rawTx=req.cookies.get(TX)?.value;
+    if (!rawTx) throw new AuthFailure("transaction_cookie_missing");
+    const tx=readSigned(rawTx,c.secret);
     const code=req.nextUrl.searchParams.get("code"), state=req.nextUrl.searchParams.get("state");
-    if (req.nextUrl.origin!==c.origin || !tx || tx.kind!=="tx" || typeof tx.state!=="string" ||
-        state!==tx.state || !code || typeof tx.verifier!=="string" || typeof tx.nonce!=="string") throw Error("Invalid transaction");
+    if (!tx || tx.kind!=="tx" || typeof tx.state!=="string" || typeof tx.verifier!=="string" || typeof tx.nonce!=="string") throw new AuthFailure("transaction_invalid");
+    if (state!==tx.state) throw new AuthFailure("state_mismatch");
+    if (!code) throw new AuthFailure("code_missing");
     const exchange=await fetch("https://oauth2.googleapis.com/token",{
       method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},cache:"no-store",signal:AbortSignal.timeout(15000),
       body:new URLSearchParams({code,client_id:c.clientId,client_secret:c.clientSecret,
         redirect_uri:c.origin+"/vizitka/ruleta/auth/callback",grant_type:"authorization_code",code_verifier:tx.verifier})
-    });
-    if (!exchange.ok) throw Error("Exchange failed");
+    }).catch(() => { throw new AuthFailure("token_exchange_unavailable"); });
+    if (!exchange.ok) throw new AuthFailure("token_exchange_rejected");
     const token=await exchange.json();
-    if (typeof token.id_token!=="string") throw Error("No identity");
+    if (typeof token.id_token!=="string") throw new AuthFailure("token_missing");
     const sub=await verifyGoogleIdToken(token.id_token,c,tx.nonce);
     response=NextResponse.redirect(c.origin+"/vizitka/ruleta?admin=1");
     response.cookies.set(SESSION,sign({kind:"session",sub,exp:Math.floor(Date.now()/1000)+MAX_SESSION},c.secret),{...COOKIE,maxAge:MAX_SESSION});
-  } catch { /* Fail closed. Never expose token, keys or provider error. */ }
+  } catch (error) {
+    // Diagnostic enum only: no tokens, credentials, account identifiers, URLs or provider errors.
+    console.warn("[vizitka-oauth] callback denied:", error instanceof AuthFailure ? error.code : "unexpected");
+  }
   response.cookies.set(TX,"",{...COOKIE,maxAge:0});
   response.headers.set("Cache-Control","no-store");
   return response;
