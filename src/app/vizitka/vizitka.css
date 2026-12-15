@@ -242,3 +242,36 @@ body:has(.vz) > main { padding: 0; max-width: none; margin: 0; }
   .vz-result p { font-size:17px; }
 }
 @media(prefers-reduced-motion:reduce){.vz-ball-orbit,.vz-ball-bounce{animation:none!important;}.vz-wheel-svg g{transition:none!important;}}
+
+/* Approved reverse: entire story card flips independently; both faces share one footprint. */
+.vz-story-panel { min-width:0; perspective:1400px; }
+.vz-story-rotor { display:grid; height:100%; min-width:0; transform-style:preserve-3d; transition:transform .48s cubic-bezier(.3,.65,.25,1); }
+.vz-story-rotor.vz-story-turned { transform:rotateY(180deg); }
+.vz-story-face { grid-area:1/1; min-width:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.vz-story-rear { transform:rotateY(180deg); }
+.vz-story-face[aria-hidden=true] { pointer-events:none; }
+.vz-portrait { background:radial-gradient(ellipse at 50% 40%,#20394b,#071522 73%); }
+.vz-portrait-main { position:absolute; inset:0 24%; overflow:hidden; mask-image:radial-gradient(ellipse 75% 98% at 50% 42%,#000 46%,#000d 64%,transparent 100%); }
+.vz-portrait-main img { object-fit:cover; object-position:50% 40%; transition:opacity .15s linear; }
+.vz-portrait-ghosts { position:absolute;inset:0;overflow:hidden; }
+.vz-portrait-ghost { position:absolute;top:11%;bottom:4%;width:30%;opacity:.25;filter:grayscale(1) brightness(.66);mask-image:radial-gradient(ellipse 65% 80% at 50% 45%,black 42%,transparent 100%); }
+.vz-portrait-ghost img { object-fit:cover;object-position:50% 37%; }
+.vz-ghost-0 { left:-5%;transform:scale(.88);opacity:.16; }
+.vz-ghost-1 { left:10%; }
+.vz-ghost-2 { right:10%; }
+.vz-ghost-3 { right:-5%;transform:scale(.88);opacity:.16; }
+.vz-milestone img { height:73%!important;object-position:center top; }
+.vz-contact-group a.vz-instagram svg { color:#e76fae; }
+.vz-track-art { aspect-ratio:1; }
+.vz-admin-panel .vz-mic { display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:8px; }
+.vz-mic svg { width:22px;height:22px; }
+.vz-admin-panel .vz-mic[aria-pressed=true] { color:#ffd0c4;border-color:#e98a79;background:#552d33; }
+.vz-mic[aria-pressed=true] svg { animation:vz-mic-active 1.3s ease-in-out infinite; }
+@keyframes vz-mic-active { 50% {opacity:.55} }
+@media(max-width:420px) {
+  .vz-story-toggle span { font-size:11px; }
+  .vz-story-face h2 { font-size:clamp(23px,6.8vw,30px);gap:7px; }
+  .vz-profile { gap:3px;font-size:12px; }
+  .vz-profile svg { width:20px;height:20px; }
+  .vz-portrait-main { inset:0 19%; }
+}

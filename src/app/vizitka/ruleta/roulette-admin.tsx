@@ -1,5 +1,6 @@
 "use client";
 import { useCallback,useEffect,useRef,useState } from "react";
+import { SymbolIcon } from "../icons";
 type Post={id:string;title:string;text:string};
 type Store={state:{posts:Post[];assignments:Record<string,number>};etag:string|null};
 type SpeechResult=ArrayLike<{transcript:string}> & {isFinal:boolean};
@@ -149,7 +150,7 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
           <p role="status" aria-live="polite">{formMessage}</p>
           <label>Nadpis<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
           <label>Text<textarea value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
-          <div className="vz-admin-actions"><button type="button" disabled={busy||deletePending!==null} aria-pressed={dictating} onClick={dictate}>{dictating?"Ukončit diktování":"Diktovat"}</button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>Zrušit editaci</button>}</div>
+          <div className="vz-admin-actions"><button type="button" className="vz-mic" disabled={busy||deletePending!==null} aria-pressed={dictating} aria-label={dictating?"Ukončit diktování":"Spustit diktování"} title={dictating?"Ukončit diktování":"Spustit diktování"} onClick={dictate}><SymbolIcon name={dictating?"stop":"mic"}/></button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>Zrušit editaci</button>}</div>
         </form>
       </>}
     </>}

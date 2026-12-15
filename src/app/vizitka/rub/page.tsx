@@ -11,13 +11,13 @@ export const metadata: Metadata = { title: { absolute: "Můj příběh a kontakt
 const groups = [
   [
     { label: "Portfolio", href: "https://drobek-portfolio.vercel.app/", icon: "globe" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/in/drobekj", icon: "link" },
-    { label: "GitHub", href: "https://github.com/drobekj", icon: "link" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/drobekj", icon: "linkedin" },
+    { label: "GitHub", href: "https://github.com/drobekj", icon: "github" },
     { label: "E-mail", href: "mailto:drobekj@seznam.cz", icon: "mail" },
   ],
   [
-    { label: "Instagram", href: "https://www.instagram.com/drobekjaroslav/", icon: "link" },
-    { label: "Hevy", href: "https://hevy.com/user/loiza", icon: "link" },
+    { label: "Instagram", href: "https://www.instagram.com/drobekjaroslav/", icon: "instagram" },
+    { label: "Hevy", href: "https://hevy.com/user/loiza", icon: "dumbbell" },
   ],
 ] as const;
 const milestones = [
@@ -50,8 +50,8 @@ export default function Rub() {
         profiles={profiles.map(p => ({ title: p.title, href: asset(p.file) ?? (p.title === "Komerce" ? asset("cv-2026-12-14.pdf") : null), icon: p.icon }))}/>
       <section className="vz-rub-panel vz-rub-contact">
         <h2><SymbolIcon name="mail"/>Kontakt</h2>
-        {groups.map((group,i) => <div key={i} className="vz-contact-group">
-          {group.map(c => <a key={c.label} href={c.href} target={c.href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer"><SymbolIcon name={c.icon}/><span>{c.label}</span><span aria-hidden="true">↗</span></a>)}
+        {groups.map((group,i) => <div key={i} className="vz-contact-group" role="group" aria-label={i===0?"Profesní":"Zájmové"}>
+          {group.map(c => <a key={c.label} className={c.icon==="instagram"?"vz-instagram":undefined} href={c.href} target={c.href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer"><SymbolIcon name={c.icon}/><span>{c.label}</span><span aria-hidden="true">↗</span></a>)}
         </div>)}
         <h3 className="vz-gold-rule">Vyšší moc</h3>
         <a className="vz-church-link" href="https://orlovasceav.cz/" target="_blank" rel="noopener noreferrer">

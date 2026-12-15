@@ -31,3 +31,4 @@ jobs:
             npx eslint $files
           fi
       - run: npm run build
+      - run: npm run test:vizitka

@@ -7,7 +7,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "predev": "node scripts/assemble-vizitka-assets.mjs",
+    "prebuild": "node scripts/assemble-vizitka-assets.mjs",
+    "test:vizitka": "node --test tests/vizitka-*.test.mjs"
   },
   "dependencies": {
     "@vercel/blob": "2.4.0",

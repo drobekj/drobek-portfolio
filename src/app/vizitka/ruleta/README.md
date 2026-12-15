@@ -8,9 +8,7 @@ No authentic thoughts are committed. The initial JSON in the user's Library was 
 3. Redeploy Preview. Open Ruleta > Správa, Google sign-in, import the original vizitka_autorske_myslenky(1).json. This is the only initialization path. Initial import is exclusive and no public seed is embedded. Test private access, allowed and rejected identities, concurrent edits, persistence after redeploy, all links and real-device interaction. Do not merge until complete.
 
 ## Backlog (2026-12-15)
-- Replace the text dictation control with a microphone-only icon; retain accessible start/stop labels, active recording state, and keyboard support. Visual refinement deferred per owner request.
-
-- Active microphone icon must visibly switch to a stop square or animated waveform during recording, including an accessible stop label and reduced-motion behavior.
+- Implemented: microphone-only icon with accessible start/stop labels; during active recording it switches to an illuminated stop square with reduced-motion support. Browser speech-recognition availability still varies by device.
 
 ## Aggregate wheel time
 The single private state JSON now optionally reads `spinMs` (legacy files default to zero). Each accepted server draw increments it by the nominal animation time of 9000 ms (previously 3300 ms; historical totals remain unchanged), not visitor dwell time or measured client rendering. No visitor IDs or individual draw history. Admin content revision excludes the counter; both writers retain conditional Blob writes using canonical head metadata and bounded retry. The counter starts at zero when first deployed; historical spins cannot be reconstructed.
