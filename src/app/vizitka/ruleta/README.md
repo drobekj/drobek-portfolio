@@ -13,4 +13,7 @@ No authentic thoughts are committed. The initial JSON in the user's Library was 
 - Active microphone icon must visibly switch to a stop square or animated waveform during recording, including an accessible stop label and reduced-motion behavior.
 
 ## Aggregate wheel time
-The single private state JSON now optionally reads `spinMs` (legacy files default to zero). Each accepted server draw increments it by the nominal animation time of 3300 ms, not visitor dwell time or measured client rendering. No visitor IDs or individual draw history. Admin content revision excludes the counter; both writers retain conditional Blob writes using canonical head metadata and bounded retry. The counter starts at zero when first deployed; historical spins cannot be reconstructed.
+The single private state JSON now optionally reads `spinMs` (legacy files default to zero). Each accepted server draw increments it by the nominal animation time of 9000 ms (previously 3300 ms; historical totals remain unchanged), not visitor dwell time or measured client rendering. No visitor IDs or individual draw history. Admin content revision excludes the counter; both writers retain conditional Blob writes using canonical head metadata and bounded retry. The counter starts at zero when first deployed; historical spins cannot be reconstructed.
+
+## 2026-12-15 follow-up
+Deletion uses an explicit in-page two-step confirmation instead of native confirm(), which may be suppressed in embedded/fullscreen contexts. This is a suspected UI cause, not a confirmed backend defect. Delete feedback appears beside the control; other drafts remain intact. Wheel rotation, orbit, bounce and aggregate increment use 9 seconds. Reduced motion remains instant.

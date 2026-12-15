@@ -8,7 +8,8 @@ export { europeanOrder };
 const standardRed = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const emptyState = (): RouletteState => ({ version: 1, posts: [], assignments: {}, spinMs: 0 });
 // Nominal wheel animation time per accepted draw, not page dwell time.
-export const SPIN_MS = 3300;
+import { SPIN_MS } from "./spin-timing.js";
+export { SPIN_MS };
 export const contentRevision = (state: RouletteState) => createHash("sha256").update(JSON.stringify([state.posts,state.assignments])).digest("hex");
 export function countSpin(state: RouletteState): RouletteState {
   const spinMs = state.spinMs + SPIN_MS;

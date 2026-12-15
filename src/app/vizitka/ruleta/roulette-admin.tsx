@@ -11,6 +11,8 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   const [login,setLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [selected,setSelected]=useState<string[]>([]);
+  const [deletePending,setDeletePending]=useState<string[]|null>(null);
+  const [deleteMessage,setDeleteMessage]=useState("");
   const [editing,setEditing]=useState<string|null>(null);
   const [title,setTitle]=useState("");
   const [body,setBody]=useState("");
@@ -36,7 +38,7 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
       const res=await fetch("/vizitka/ruleta/admin",{cache:"no-store"});
       const b=await res.json();
       if(!res.ok){setData(null);setLogin(res.status===401);setMessage(b.error||"Nedostupné.");return;}
-      setData(b);setLogin(false);setMessage("");setSelected([]);
+      setData(b);setLogin(false);setMessage("");setSelected([]);setDeletePending(null);setDeleteMessage("");
     }catch{setMessage("Správa není dostupná.");}
   },[]);
   useEffect(()=>{void load();return()=>{
@@ -55,8 +57,8 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   async function operation(op:{action:string;[key:string]:unknown}){
     if(!data||busy||dictating)return;
     const formOp=op.action==="add"||op.action==="edit";
-    const report=formOp?setFormMessage:setMessage;
-    setBusy(true);setMessage("");setFormMessage("");setSavedId(null);
+    const report=formOp?setFormMessage:op.action==="delete"?setDeleteMessage:setMessage;
+    setBusy(true);setMessage("");setFormMessage("");setDeleteMessage("");setSavedId(null);
     try{
       const res=await fetch("/vizitka/ruleta/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({etag:data.etag,operation:op})});
       const b=await res.json();
@@ -64,12 +66,14 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
       const next=b as Store;
       const saved=op.action==="add"?next.state.posts.find(p=>!data.state.posts.some(old=>old.id===p.id)):
         op.action==="edit"?next.state.posts.find(p=>p.id===op.id):undefined;
-      setData(next);setSelected([]);setEditing(null);setTitle("");setBody("");
+      setData(next);setSelected([]);setDeletePending(null);
+      if(op.action!=="delete" || (editing!==null&&!next.state.posts.some(p=>p.id===editing))){setEditing(null);setTitle("");setBody("");}
       if(saved){
         setSavedId(saved.id);
         const number=next.state.assignments[saved.id];
         report(`Uloženo: ${saved.title}${number!==undefined?` · číslo ${number}`:""}.`);
-      }else report("Uloženo.");
+      }else if(op.action==="delete") report(`Smazáno: ${data.state.posts.length-next.state.posts.length} příspěvků.`);
+      else report("Uloženo.");
       onChanged();
     }catch{report("Zápis selhal. Vstup zůstal zachován.");}finally{setBusy(false);}
   }
@@ -125,20 +129,27 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
       {data.etag===null?<label className="vz-import">Prvotní import originálního JSON<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void importFile(e.target.files?.[0]??null)}/></label>:<>
         <p>{data.state.posts.length} příspěvků · režim {data.state.posts.length<=36?"A":"B"}</p>
         <div ref={listRef} className="vz-admin-list">{data.state.posts.map(p=><div key={p.id} ref={p.id===savedId?savedRowRef:undefined} className="vz-admin-item" style={p.id===savedId?{borderColor:"#ffc779"}:undefined}>
-          <label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id]:old.filter(id=>id!==p.id))}/><span>{p.title}</span></label>
+          <label><input type="checkbox" checked={selected.includes(p.id)} disabled={busy} onChange={e=>{setDeletePending(null);setDeleteMessage("");setSelected(old=>e.target.checked?[...old,p.id]:old.filter(id=>id!==p.id));}}/><span>{p.title}</span></label>
           <small>{data.state.assignments[p.id]??"–"}</small>
-          <button type="button" disabled={busy||dictating} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setFormMessage("");}}>Upravit</button>
+          <button type="button" disabled={busy||dictating||deletePending!==null} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setFormMessage("");}}>Upravit</button>
         </div>)}</div>
-        <button type="button" disabled={busy||dictating||selected.length===0} onClick={()=>{if(confirm("Smazat vybrané příspěvky?"))void operation({action:"delete",ids:selected});}}>Smazat vybrané ({selected.length})</button>
+        <div className="vz-admin-actions" style={{alignItems:"center"}}>
+          {deletePending ? <>
+            <span>Opravdu smazat {deletePending.length} vybraných příspěvků?</span>
+            <button type="button" disabled={busy||dictating} onClick={()=>void operation({action:"delete",ids:deletePending})}>{busy?"Mažu…":"Potvrdit smazání"}</button>
+            <button type="button" disabled={busy} onClick={()=>setDeletePending(null)}>Zrušit</button>
+          </> : <button type="button" disabled={busy||dictating||selected.length===0} onClick={()=>{setDeleteMessage("");setDeletePending([...selected]);}}>Smazat vybrané ({selected.length})</button>}
+        </div>
+        {deleteMessage && <p role="status" aria-live="polite">{deleteMessage}</p>}
         <form className="vz-admin-form" onSubmit={e=>{e.preventDefault();void operation(editing?{action:"edit",id:editing,post:{title,text:body}}:{action:"add",post:{title,text:body}});}}>
           <div className="vz-admin-actions" style={{alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
             <h3>{editing?"Upravit příspěvek":"Přidat příspěvek"}</h3>
-            <button type="submit" disabled={busy||dictating}>{busy?"Ukládám…":"Uložit"}</button>
+            <button type="submit" disabled={busy||dictating||deletePending!==null}>{busy?"Ukládám…":"Uložit"}</button>
           </div>
           <p role="status" aria-live="polite">{formMessage}</p>
           <label>Nadpis<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
           <label>Text<textarea value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
-          <div className="vz-admin-actions"><button type="button" disabled={busy} aria-pressed={dictating} onClick={dictate}>{dictating?"Ukončit diktování":"Diktovat"}</button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>Zrušit editaci</button>}</div>
+          <div className="vz-admin-actions"><button type="button" disabled={busy||deletePending!==null} aria-pressed={dictating} onClick={dictate}>{dictating?"Ukončit diktování":"Diktovat"}</button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>Zrušit editaci</button>}</div>
         </form>
       </>}
     </>}

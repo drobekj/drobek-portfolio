@@ -6,6 +6,7 @@ type Palette={mode:"A"|"B";colors:Color[];spinMs:number};
 function formatSpinTime(ms:number){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,"0")).join(":");}
 type Result={number:number;color:Color;kind:"zero"|"empty"|"thought";title?:string;text:string};
 import { europeanOrder } from "./wheel-order.js";
+import { SPIN_MS } from "./spin-timing.js";
 const ORDER:readonly number[]=europeanOrder;
 const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const previewColors=Array.from({length:37},(_,n):Color=>n===0?"green":RED.has(n)?"red":"black");
@@ -17,7 +18,7 @@ function sector(a:number) {
   return `M${p.join(" ")} A156 156 0 0 1 ${q.join(" ")} L${r.join(" ")} A103 103 0 0 0 ${s.join(" ")} Z`;
 }
 function Wheel({colors,angle,moving,sequence,onComplete}:{colors:Color[];angle:number;moving:boolean;sequence:number;onComplete:()=>void}){
-  return <div className="vz-wheel-stage">
+  return <div className="vz-wheel-stage" style={{"--vz-spin-duration":`${SPIN_MS}ms`} as CSSProperties}>
     <div className="vz-wheel-perspective">
       <svg viewBox="0 0 400 400" className="vz-wheel-svg" role="img" aria-label="Evropská ruleta, 37 polí">
         <defs>
@@ -28,7 +29,7 @@ function Wheel({colors,angle,moving,sequence,onComplete}:{colors:Color[];angle:n
         <circle cx="200" cy="200" r="196" fill="url(#vz-wood)" stroke="#d7a259" strokeWidth="4"/>
         <circle cx="200" cy="200" r="180" fill="#14171a" stroke="#ad7338" strokeWidth="5"/>
         <circle cx="200" cy="200" r="169" fill="#71502e" stroke="#e1b77a" strokeWidth="2"/>
-        <g style={{transformOrigin:"200px 200px",transform:`rotate(${angle}deg)`,transition:moving?"transform 3.3s cubic-bezier(.12,.72,.15,1)":"none"}}>
+        <g style={{transformOrigin:"200px 200px",transform:`rotate(${angle}deg)`,transition:moving?`transform ${SPIN_MS}ms cubic-bezier(.12,.72,.15,1)`:"none"}}>
           {ORDER.map((n,i)=>{
             const a=i*STEP;const [x,y]=point(140,a);
             return <g key={n}><path d={sector(a)} fill={fill[colors[n]??"black"]} stroke="#dab374" strokeWidth="1.2"/><text x={x} y={y} fill="#fff" fontSize="12" fontWeight="bold" textAnchor="middle" dominantBaseline="central" transform={`rotate(${a} ${x} ${y})`}>{n}</text><circle cx={point(118,a)[0]} cy={point(118,a)[1]} r="2" fill="#bdad89"/></g>;
@@ -90,11 +91,11 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
       const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
       setPalette({mode:body.mode,colors:body.colors,spinMs:body.spinMs});
       setSequence(v=>v+1);setMoving(!reduced);
-      setAngle(old=>old+1080+((target-old%360+360)%360));
+      setAngle(old=>old+2160+((target-old%360+360)%360));
       pending.current=body;
       // Publish only after the actual orbit animation ends. The timer is a fallback
       // for browsers that suppress animationend or change the motion preference mid-spin.
-      if(reduced)finish();else timer.current=setTimeout(finish,3500);
+      if(reduced)finish();else timer.current=setTimeout(finish,SPIN_MS+250);
     }catch(e){if(alive.current){setStatus(e instanceof Error?e.message:"Losování selhalo.");setBusy(false);running.current=false;}}
   }
   return <section className="vz-roulette">
@@ -104,7 +105,7 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
         <Wheel colors={palette?.colors??previewColors} angle={angle} moving={moving} sequence={sequence} onComplete={finish}/>
         <button className="vz-spin" type="button" disabled={!palette||busy} onClick={draw}>{busy?"Kolo se otáčí…":"Zatočit"}</button>
         {!palette && <p className="vz-note">Náhled kola · losování není aktivní</p>}
-        {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title="Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (3,3 s za losování)">Celkem v pohybu: {formatSpinTime(palette.spinMs)}</p>}
+        {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title="Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (od této verze 9 s za losování)">Celkem v pohybu: {formatSpinTime(palette.spinMs)}</p>}
         <div className="vz-result" aria-live="polite">
           {status && <p>{status}</p>}
           {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{result.title}</h3>}<p>{result.text}</p></>}

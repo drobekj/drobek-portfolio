@@ -43,3 +43,14 @@ test("legacy state, aggregate time, content revision independent of spins, prese
  assert.deepEqual(decodeState(JSON.parse(JSON.stringify(d))),d);
  assert.throws(()=>decodeState({...d,spinMs:-1}));
 });
+
+test("delete frees selected slots only, retains surviving assignments and aggregate",()=>{
+ const a=countSpin(reconcile(emptyState(),posts(16),()=>0));
+ assert.equal(SPIN_MS,9000);
+ const b=applyOperation(a,{action:"delete",ids:["16","5"]});
+ assert.equal(b.posts.length,14);assert.equal(b.assignments["5"],undefined);assert.equal(b.assignments["16"],undefined);
+ for(const p of b.posts)assert.equal(b.assignments[p.id],a.assignments[p.id]);
+ assert.equal(b.spinMs,a.spinMs);assert.equal(wheel(b).colors[5],"black");
+ const c=applyOperation(b,{action:"add",post:{title:"Synthetic",text:"Synthetic"}});
+ assert.equal(c.posts.length,15);assert.equal(c.spinMs,b.spinMs);
+});
