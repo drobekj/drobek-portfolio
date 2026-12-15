@@ -91,7 +91,20 @@ try{
   await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"false");
   assert.equal(await page.locator(".vz-dim-reveal").isVisible(),false);
   const anchorClosed=await toggle.boundingBox();assert.ok(Math.abs(anchorClosed.y-anchorBefore.y)<=2);
-  for(const w of [360,390,430])await fit(page,w,844);
+  assert.equal(await page.locator(".vz-timeline > p").count(),0);
+  for(const w of [360,375,390,412,430,600,720]){
+    await fit(page,w,844);
+    const storyBox=await page.locator(".vz-story-panel").boundingBox(),contactBox=await page.locator(".vz-rub-contact").boundingBox();
+    assert.ok(Math.abs(storyBox.y-contactBox.y)<=2&&Math.abs(storyBox.height-contactBox.height)<=2&&storyBox.x+storyBox.width<=contactBox.x+1,JSON.stringify({w,storyBox,contactBox}));
+    const overflow=await page.locator(".vz-story-front,.vz-rub-contact").evaluateAll(els=>els.map(e=>({width:e.clientWidth,scroll:e.scrollWidth})));
+    assert.ok(overflow.every(e=>e.scroll<=e.width+1),JSON.stringify({w,overflow}));
+    if([360,390,430].includes(w))await page.screenshot({path:screenshots+"/rub-mobile-"+w+".png",fullPage:true});
+  }
+  await page.setViewportSize({width:430,height:844});
+  await page.locator(".vz-story-front .vz-story-toggle").click();await page.waitForTimeout(600);
+  assert.equal(await page.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
+  await page.screenshot({path:screenshots+"/rub-mobile-story.png",fullPage:true});
+  await page.locator(".vz-story-rear .vz-story-toggle").click();await page.waitForTimeout(600);
   await toggle.scrollIntoViewIfNeeded();const mobileAnchor=await toggle.boundingBox();
   await toggle.click();await page.waitForTimeout(300);
   assert.ok(Math.abs((await toggle.boundingBox()).y-mobileAnchor.y)<=2,"Mobile toggle moved");

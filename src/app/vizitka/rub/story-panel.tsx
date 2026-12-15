@@ -42,7 +42,6 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
           </div>
           <div className="vz-year-labels"><span>1990</span><strong>{year}</strong><span>2050</span></div>
           <input type="range" min={1990} max={2050} value={year} onChange={e => setYear(Number(e.target.value))} aria-label="Proměny v čase" aria-valuetext={label} disabled={variants.length < 2}/>
-          <p>Proměny v čase · {variants.length < 2 ? "věkové varianty čekají na přípravu" : "2023 autentická fotografie, ostatní roky simulace AI"}</p>
         </div>
         <h3 className="vz-gold-rule">Milníky</h3>
         <div className="vz-milestones">{milestones.map(m => {
