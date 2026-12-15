@@ -2,7 +2,8 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 type Post={id:string;title:string;text:string};
 type Store={state:{posts:Post[];assignments:Record<string,number>};etag:string|null};
-type Recognition={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onerror:(()=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
+type SpeechResult=ArrayLike<{transcript:string}> & {isFinal:boolean};
+type Recognition={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:{resultIndex:number;results:ArrayLike<SpeechResult>})=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
 type RecognitionWindow=Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
 export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   const [data,setData]=useState<Store|null>(null);
@@ -15,6 +16,21 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   const [body,setBody]=useState("");
   const [dictating,setDictating]=useState(false);
   const recognition=useRef<Recognition|null>(null);
+  const wantsDictation=useRef(false);
+  const restartTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const [formMessage,setFormMessage]=useState("");
+  const [savedId,setSavedId]=useState<string|null>(null);
+  const listRef=useRef<HTMLDivElement>(null);
+  const savedRowRef=useRef<HTMLDivElement>(null);
+  function stopDictation() {
+    wantsDictation.current=false;
+    if(restartTimer.current!==null){
+      clearTimeout(restartTimer.current);restartTimer.current=null;
+      recognition.current=null;setDictating(false);return;
+    }
+    try { recognition.current?.stop(); } catch { /* Already stopped. */ }
+    if(!recognition.current)setDictating(false);
+  }
   const load=useCallback(async()=>{
     try{
       const res=await fetch("/vizitka/ruleta/admin",{cache:"no-store"});
@@ -23,16 +39,39 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
       setData(b);setLogin(false);setMessage("");setSelected([]);
     }catch{setMessage("Správa není dostupná.");}
   },[]);
-  useEffect(()=>{void load();return()=>recognition.current?.abort();},[load]);
-  async function operation(op:object){
-    if(!data||busy)return;
-    setBusy(true);setMessage("");
+  useEffect(()=>{void load();return()=>{
+    wantsDictation.current=false;
+    if(restartTimer.current!==null)clearTimeout(restartTimer.current);
+    const r=recognition.current;
+    recognition.current=null;
+    if(r){r.onresult=null;r.onerror=null;r.onend=null;try{r.abort();}catch{}}
+  };},[load]);
+  useEffect(()=>{
+    const list=listRef.current,row=savedRowRef.current;
+    if(!savedId||!list||!row)return;
+    const delta=row.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    if(delta<0||delta+row.offsetHeight>list.clientHeight)list.scrollTop+=delta;
+  },[savedId,data]);
+  async function operation(op:{action:string;[key:string]:unknown}){
+    if(!data||busy||dictating)return;
+    const formOp=op.action==="add"||op.action==="edit";
+    const report=formOp?setFormMessage:setMessage;
+    setBusy(true);setMessage("");setFormMessage("");setSavedId(null);
     try{
       const res=await fetch("/vizitka/ruleta/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({etag:data.etag,operation:op})});
       const b=await res.json();
-      if(!res.ok){setMessage(b.error||"Zápis selhal.");return;}
-      setData(b);setSelected([]);setEditing(null);setTitle("");setBody("");setMessage("Uloženo.");onChanged();
-    }catch{setMessage("Zápis selhal.");}finally{setBusy(false);}
+      if(!res.ok){report(b.error||"Zápis selhal.");return;}
+      const next=b as Store;
+      const saved=op.action==="add"?next.state.posts.find(p=>!data.state.posts.some(old=>old.id===p.id)):
+        op.action==="edit"?next.state.posts.find(p=>p.id===op.id):undefined;
+      setData(next);setSelected([]);setEditing(null);setTitle("");setBody("");
+      if(saved){
+        setSavedId(saved.id);
+        const number=next.state.assignments[saved.id];
+        report(`Uloženo: ${saved.title}${number!==undefined?` · číslo ${number}`:""}.`);
+      }else report("Uloženo.");
+      onChanged();
+    }catch{report("Zápis selhal. Vstup zůstal zachován.");}finally{setBusy(false);}
   }
   async function importFile(file:File|null){
     if(!file)return;
@@ -41,16 +80,40 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
     catch{setMessage("Soubor není platný JSON.");}
   }
   function dictate(){
-    if(dictating){recognition.current?.stop();return;}
+    if(dictating){stopDictation();return;}
     const w=window as RecognitionWindow,Ctor=w.SpeechRecognition||w.webkitSpeechRecognition;
-    if(!Ctor){setMessage("Diktování tento prohlížeč nepodporuje. Použijte textový vstup.");return;}
-    const r=new Ctor();recognition.current=r;r.lang="cs-CZ";r.continuous=false;r.interimResults=false;
-    r.onresult=e=>{let text="";for(let i=0;i<e.results.length;i++)text+=e.results[i][0].transcript+" ";setBody(old=>(old+" "+text).trim());};
-    r.onerror=()=>{setDictating(false);setMessage("Mikrofon není dostupný. Použijte textový vstup.");};
-    r.onend=()=>setDictating(false);
-    try{r.start();setDictating(true);}catch{setMessage("Diktování nelze spustit.");}
+    if(!Ctor){setFormMessage("Diktování tento prohlížeč nepodporuje. Použijte textový vstup.");return;}
+    const r=new Ctor();
+    recognition.current=r;wantsDictation.current=true;
+    r.lang="cs-CZ";r.continuous=true;r.interimResults=false;
+    const finish=()=>{wantsDictation.current=false;recognition.current=null;setDictating(false);};
+    r.onresult=e=>{
+      if(recognition.current!==r)return;
+      const parts:string[]=[];
+      for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)parts.push(e.results[i][0].transcript);
+      const text=parts.join(" ").trim();
+      if(text)setBody(old=>(old+" "+text).trim().slice(0,12000));
+    };
+    r.onerror=e=>{
+      if(recognition.current!==r)return;
+      if(e.error==="no-speech"&&wantsDictation.current)return;
+      wantsDictation.current=false;
+      if(e.error!=="aborted")setFormMessage("Diktování bylo přerušeno. Zkontrolujte mikrofon nebo použijte textový vstup.");
+    };
+    r.onend=()=>{
+      if(recognition.current!==r)return;
+      if(!wantsDictation.current){finish();return;}
+      restartTimer.current=setTimeout(()=>{
+        restartTimer.current=null;
+        if(!wantsDictation.current||recognition.current!==r){finish();return;}
+        try{r.start();}catch{finish();setFormMessage("Diktování se zastavilo. Můžete jej znovu zapnout.");}
+      },250);
+    };
+    try{r.start();setFormMessage("");setDictating(true);}
+    catch{finish();setFormMessage("Diktování nelze spustit.");}
   }
   async function logout(){
+    stopDictation();
     try{await fetch("/vizitka/ruleta/auth/logout",{method:"POST"});}finally{setData(null);setSelected([]);setEditing(null);setTitle("");setBody("");await load();}
   }
   return <div className="vz-admin-panel">
@@ -61,17 +124,21 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
       <div className="vz-admin-actions"><button type="button" onClick={load} disabled={busy}>Obnovit seznam</button><button type="button" onClick={logout}>Odhlásit</button></div>
       {data.etag===null?<label className="vz-import">Prvotní import originálního JSON<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void importFile(e.target.files?.[0]??null)}/></label>:<>
         <p>{data.state.posts.length} příspěvků · režim {data.state.posts.length<=36?"A":"B"}</p>
-        <div className="vz-admin-list">{data.state.posts.map(p=><div key={p.id} className="vz-admin-item">
+        <div ref={listRef} className="vz-admin-list">{data.state.posts.map(p=><div key={p.id} ref={p.id===savedId?savedRowRef:undefined} className="vz-admin-item" style={p.id===savedId?{borderColor:"#ffc779"}:undefined}>
           <label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id]:old.filter(id=>id!==p.id))}/><span>{p.title}</span></label>
           <small>{data.state.assignments[p.id]??"–"}</small>
-          <button type="button" disabled={busy} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);}}>Upravit</button>
+          <button type="button" disabled={busy||dictating} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setFormMessage("");}}>Upravit</button>
         </div>)}</div>
-        <button type="button" disabled={busy||selected.length===0} onClick={()=>{if(confirm("Smazat vybrané příspěvky?"))void operation({action:"delete",ids:selected});}}>Smazat vybrané ({selected.length})</button>
+        <button type="button" disabled={busy||dictating||selected.length===0} onClick={()=>{if(confirm("Smazat vybrané příspěvky?"))void operation({action:"delete",ids:selected});}}>Smazat vybrané ({selected.length})</button>
         <form className="vz-admin-form" onSubmit={e=>{e.preventDefault();void operation(editing?{action:"edit",id:editing,post:{title,text:body}}:{action:"add",post:{title,text:body}});}}>
-          <h3>{editing?"Upravit příspěvek":"Přidat příspěvek"}</h3>
+          <div className="vz-admin-actions" style={{alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
+            <h3>{editing?"Upravit příspěvek":"Přidat příspěvek"}</h3>
+            <button type="submit" disabled={busy||dictating}>{busy?"Ukládám…":"Uložit"}</button>
+          </div>
+          <p role="status" aria-live="polite">{formMessage}</p>
           <label>Nadpis<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
           <label>Text<textarea value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
-          <div className="vz-admin-actions"><button type="button" onClick={dictate}>{dictating?"Ukončit diktování":"Diktovat"}</button><button type="submit" disabled={busy}>Uložit</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle("");setBody("");}}>Zrušit editaci</button>}</div>
+          <div className="vz-admin-actions"><button type="button" disabled={busy} aria-pressed={dictating} onClick={dictate}>{dictating?"Ukončit diktování":"Diktovat"}</button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>Zrušit editaci</button>}</div>
         </form>
       </>}
     </>}
