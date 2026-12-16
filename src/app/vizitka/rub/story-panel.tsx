@@ -21,11 +21,11 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
   const alpha = lower && upper && upper.year !== lower.year ? (year-lower.year)/(upper.year-lower.year) : 0;
   const label=year===2023?"Autentický portrét z roku 2023":`Věková simulace pro rok ${year}, nikoli historická fotografie`;
   function turn(){restoreFocus.current=true;setBack(v=>!v);}
-  return <section className="vz-story-panel" aria-label="Můj příběh">
+  return <section className="vz-story-panel" aria-label="Krédo">
     <div className={"vz-story-rotor"+(back?" vz-story-turned":"")}>
       <div className="vz-rub-panel vz-story-face vz-story-front" aria-hidden={back} inert={back}>
-        <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Můj příběh</h2>
-          <button ref={frontButton} type="button" className="vz-corner-control vz-story-toggle" onClick={turn} aria-pressed={false} aria-label="Otočit panel na text příběhu">↻ <span>Příběh</span></button>
+        <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Krédo</h2>
+          <button ref={frontButton} type="button" className="vz-corner-control vz-story-toggle" onClick={turn} aria-pressed={false} aria-label="Otočit panel na text Kréda">↻ <span>Krédo</span></button>
         </div>
         <blockquote className="vz-bible">„… čas boření a čas stavení …“<cite><a href="https://www.bible.com/cs/bible/44/ECC.3.1-8.BKR" target="_blank" rel="noopener noreferrer">Kazatel 3, 1–8</a></cite></blockquote>
         <div className="vz-timeline">
@@ -55,10 +55,10 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
         })}</div>
       </div>
       <div className="vz-rub-panel vz-story-face vz-story-rear" aria-hidden={!back} inert={!back}>
-        <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Můj příběh</h2>
+        <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Krédo</h2>
           <button ref={backButton} type="button" className="vz-corner-control vz-story-toggle" onClick={turn} aria-pressed={true} aria-label="Otočit panel zpět na milníky">↻ <span>Milníky</span></button>
         </div>
-        <div className="vz-story vz-story-text">{story.map(t => <p key={t}>{t}</p>)}</div>
+        <ul className="vz-credo" tabIndex={0} aria-label="Krédo – jednotlivé výroky">{story.map(t => <li key={t}>{t}</li>)}</ul>
       </div>
     </div>
   </section>;

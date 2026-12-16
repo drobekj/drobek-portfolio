@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { asset, projects } from "./data";
+import { asset, projects, provisionalProjectLinks } from "./data";
 import { SymbolIcon } from "./icons";
 import { Disciplines, LanguageSwitch, Motto } from "./switches";
 import { QrShare } from "./qr-share";
@@ -27,7 +27,8 @@ export default function Vizitka() {
       {projects.map(p => {
         const newChurch = p.slug === "organy" ? asset("kostel.webp") : null;
         const src = newChurch ?? asset(p.file);
-        return <Link key={p.slug} href={"/vizitka/" + p.slug} className="vz-card">
+        const external = provisionalProjectLinks[p.slug];
+        return <Link key={p.slug} href={external ?? "/vizitka/" + p.slug} className="vz-card" target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} title={p.slug === "lapse" ? "Studijní model, nikoli produkční model." : undefined}>
           <div className="vz-art">
             {src ? <Image src={src} alt={p.alt} fill sizes="(max-width: 600px) 48vw, 520px" unoptimized /> :
               <div className="vz-missing" role="img" aria-label={p.alt}>Originální obrázek čeká na přenos</div>}
@@ -40,7 +41,7 @@ export default function Vizitka() {
     <div className="vz-handshake" aria-hidden="true"><span/><SymbolIcon name="handshake"/><span/></div>
     <p className="vz-promise">Mé schopnosti. Váš přínos. Naše motivace.</p>
     <nav className="vz-links" aria-label="O mně">
-      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Můj příběh</FlipLink>
+      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Krédo</FlipLink>
       <QrShare {...qr}/>
       <FlipLink href="/vizitka/rub?from=contact" direction="right"><SymbolIcon name="mail"/>Kontakt</FlipLink>
     </nav>

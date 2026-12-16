@@ -11,3 +11,10 @@ export function asset(name: string) {
   return existsSync(join(process.cwd(), "public", "vizitka-assets", name))
     ? "/vizitka-assets/" + name.split("/").map(encodeURIComponent).join("/") : null;
 }
+
+// HUMAN-approved provisional destinations until the remaining B16 handovers arrive.
+export const provisionalProjectLinks: Record<string,string> = {
+  stromek: "https://adventni-vibe-coding.vercel.app/",
+  organy: "https://organy-app-demo.vercel.app/",
+  lapse: "https://drobek-portfolio.vercel.app/ml-ds/life_insurance_lapse_rate_modelling",
+};

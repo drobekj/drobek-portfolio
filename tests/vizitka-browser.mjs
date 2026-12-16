@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { verifyFingering } from "./vizitka-fingering-browser.mjs";
 const { chromium }=createRequire(import.meta.url)(process.env.VZ_PLAYWRIGHT_MODULE??"playwright");
 
 const base="http://127.0.0.1:3137";
@@ -60,7 +61,7 @@ try{
   await page.locator(".vz-qr-trigger").click();assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),true);
   assert.equal(await page.locator(".vz-qr-url").getAttribute("href"),"https://drobek-portfolio.vercel.app/vizitka");
   await page.keyboard.press("Escape");assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),false);
-  await page.getByRole("link",{name:"Můj příběh",exact:true}).click();
+  await page.getByRole("link",{name:"Krédo",exact:true}).click();
   await page.waitForURL("**/vizitka/rub?from=story");await loaded(page,".vz-story-rotor");await page.waitForTimeout(400);
   const before=await page.locator(".vz-rub-contact").boundingBox();
   assert.equal(await page.locator(".vz-portrait-main img").count(),5);
@@ -86,6 +87,8 @@ try{
   await page.locator(".vz-story-front .vz-story-toggle").click();await page.waitForTimeout(600);
   assert.equal(await page.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
   assert.equal(await page.locator(".vz-story-front").evaluate(e=>e.inert),true);
+  assert.deepEqual(await page.locator(".vz-credo li").allTextContents(),["Matematika mi umožňuje chápat svět, hudba vnímat jeho harmonii.","Po letech akademické práce jsem opustil školství a vstoupil do komerčního světa.","Vyvíjel jsem matematické modely životního pojištění a podílel se na jejich zavádění do praxe.","Dnes hledám nové profesní uplatnění v době, která mění samotnou podstatu odborné práce.","Schopnost řešit problémy nezaměňuji za zručnost v provádění jednotlivých operací.","Technologie přestávají být limitem realizovatelnosti. Představivost se stává limitem technologií.","Vidím příležitost k obnově lidského potenciálu, který vzdělávací systém nedokázal rozvíjet, či dokonce poškodil.","Cením si svobody rozhodování a přijímám odpovědnost za její důsledky.","Dobro i zlo vnímám jako indiferentní komplementární kategorie svěřené všepřevyšující Boží mocí a přijímám pověření být nositelem obojího."]);
+  assert.equal(await page.locator(".vz-story-rear h2").innerText(),"Krédo");
   const after=await page.locator(".vz-rub-contact").boundingBox();
   for(const k of ["x","y","width","height"])assert.ok(Math.abs(before[k]-after[k])<1.1,"Contact shifted: "+k);
   await page.screenshot({path:screenshots+"/story-reverse.png",fullPage:true});
@@ -132,37 +135,14 @@ try{
   await page.getByRole("link",{name:"Jaroslav",exact:true}).click();await page.waitForURL("**/vizitka?flip=left");await loaded(page,".vz-flip-front");
   await page.getByRole("link",{name:"Kontakt",exact:true}).click();await page.waitForURL("**/vizitka/rub?from=contact");await loaded(page,".vz-story-rotor");
   await page.getByRole("link",{name:"Kdo jsem",exact:true}).click();await page.waitForURL("**/vizitka?flip=right");await loaded(page,".vz-flip-front");
-  // All four project details share the same two reusable spatial modules.
-  for(const slug of ["prstoklady","stromek","organy","lapse"]){
-    await page.goto(base+"/vizitka");
-    await page.locator('.vz-card[href="/vizitka/'+slug+'"]').click();
-    await page.waitForURL("**/vizitka/"+slug);
-    await loaded(page,".vz-project-frame");
-    for(const [w,h] of [[360,640],[390,844],[412,915],[430,932],[720,844],[721,844],[800,900],[1024,600],[1280,600],[1366,650],[1440,760],[1920,900],[2560,1440]]){
-      await page.setViewportSize({width:w,height:h});
-      const g=await page.evaluate(()=>{
-        const blocks=[...document.querySelectorAll(".vz-project-block")].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,sw:e.scrollWidth,cw:e.clientWidth,sh:e.scrollHeight,ch:e.clientHeight}});
-        return {blocks,docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,viewportH:innerHeight};
-      });
-      const [a,b]=g.blocks;
-      assert.ok(Math.abs(a.w-b.w)<=1&&Math.abs(a.h-b.h)<=1,JSON.stringify({slug,w,h,g}));
-      assert.ok(g.docW<=w+1&&g.docH<=h+2,JSON.stringify({slug,w,h,g}));
-      assert.ok(g.blocks.every(b=>b.sw<=b.cw+1&&b.sh<=b.ch+1),JSON.stringify({slug,w,h,g}));
-      if(w<=720)assert.ok(Math.abs(a.x-b.x)<=1&&Math.abs(a.y+a.h+8-b.y)<=1,JSON.stringify(g));
-      else assert.ok(Math.abs(a.y-b.y)<=1&&Math.abs(a.x+a.w+8-b.x)<=1,JSON.stringify(g));
-      // Mobile stays pixel-identical to the accepted layout; desktop grows until
-      // either usable width or usable height is exhausted, preserving the 370:402 ratio.
-      const expectedW=w<=720?w-20:Math.min((w-28)/2,(h-32)*370/402);
-      const expectedH=w<=720?(h-40)/2:expectedW*402/370;
-      assert.ok(Math.abs(a.w-expectedW)<=1&&Math.abs(a.h-expectedH)<=1,JSON.stringify({slug,w,h,expectedW,expectedH,g}));
-      if(w===390||w===1280||w===1920){
-        await page.screenshot({path:screenshots+"/project-"+slug+"-"+w+".png"});
-      }
-      console.log("project modules",slug,w,h,JSON.stringify(g.blocks));
-    }
-    await page.getByRole("link",{name:"Zpět na vizitku",exact:false}).click();
-    await page.waitForURL("**/vizitka");
-  }
+  // Approved B16 detail and three provisional external links.
+  await page.goto(base+"/vizitka");await loaded(page,".vz-flip-front");
+  const links=await page.locator(".vz-card").evaluateAll(els=>els.map(e=>({href:e.getAttribute("href"),target:e.getAttribute("target")})));
+  assert.deepEqual(links,[{href:"/vizitka/prstoklady",target:null},{href:"https://adventni-vibe-coding.vercel.app/",target:"_blank"},{href:"https://organy-app-demo.vercel.app/",target:"_blank"},{href:"https://drobek-portfolio.vercel.app/ml-ds/life_insurance_lapse_rate_modelling",target:"_blank"}]);
+  await page.locator('.vz-card[href="/vizitka/prstoklady"]').click();
+  await page.waitForURL("**/vizitka/prstoklady");
+  await verifyFingering(page,screenshots);
+  await page.locator(".vz-fingering #back").click();await page.waitForURL("**/vizitka");await loaded(page,".vz-flip-front");
   await page.setViewportSize({width:1280,height:1000});
   await page.goto(base+"/vizitka/jukebox");await loaded(page,".vz-track");assert.equal(await page.locator(".vz-track").count(),6);
   assert.deepEqual(await page.locator(".vz-track").evaluateAll(a=>a.map(e=>e.href)),["https://youtu.be/YwDlGuGtJlY","https://youtu.be/8EJQtiJqF8s","https://youtu.be/7WXydBfsdKo","https://youtu.be/thCQGH5dhZM","https://youtu.be/mC0xJ-rPA0c","https://youtu.be/bNSLO-eiLIM"]);

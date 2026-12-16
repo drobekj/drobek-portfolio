@@ -1,7 +1,11 @@
 export const story = [
-  "Matematika mě naučila hledat podstatu věcí, hudba vnímat jejich harmonii. Život mě pak naučil, že ani jedno nemá zůstat jen v rovině poznání.",
-  "Po letech akademické práce jsem se rozhodl opustit známé prostředí a vstoupit do komerčního světa. Naučil jsem se nové technologie, vyvíjel matematické modely pro životní pojištění a podílel se na jejich zavádění do praxe.",
-  "Dnes stojím před další profesní změnou. Umělá inteligence mi otevírá možnosti, které byly ještě nedávno těžko představitelné. Výsledky některých z nich si můžete sami vyzkoušet.",
-  "Rád rozhoduji o své cestě a nesu důsledky svých rozhodnutí. Zároveň vím, že ne všechno je v mých rukou a že hodnota lidského života se neměří pouze tím, čeho člověk dosáhl.",
-  "Hledám prostředí, ve kterém bude radost něco vytvářet a kde výsledky mé práce budou mít skutečnou hodnotu i pro druhé.",
+  "Matematika mi umožňuje chápat svět, hudba vnímat jeho harmonii.",
+  "Po letech akademické práce jsem opustil školství a vstoupil do komerčního světa.",
+  "Vyvíjel jsem matematické modely životního pojištění a podílel se na jejich zavádění do praxe.",
+  "Dnes hledám nové profesní uplatnění v době, která mění samotnou podstatu odborné práce.",
+  "Schopnost řešit problémy nezaměňuji za zručnost v provádění jednotlivých operací.",
+  "Technologie přestávají být limitem realizovatelnosti. Představivost se stává limitem technologií.",
+  "Vidím příležitost k obnově lidského potenciálu, který vzdělávací systém nedokázal rozvíjet, či dokonce poškodil.",
+  "Cením si svobody rozhodování a přijímám odpovědnost za její důsledky.",
+  "Dobro i zlo vnímám jako indiferentní komplementární kategorie svěřené všepřevyšující Boží mocí a přijímám pověření být nositelem obojího.",
 ];
