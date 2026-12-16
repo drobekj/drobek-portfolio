@@ -19,7 +19,8 @@ export function DimensionFooter({children}:{children:ReactNode}) {
     const desired=Math.max(0,window.scrollY+button.getBoundingClientRect().top-y);
     if(open){
       const tailTop=spacer.getBoundingClientRect().top+window.scrollY;
-      spacer.style.height=Math.ceil(Math.max(0,desired+window.innerHeight-tailTop)+1)+"px";
+      const scale=Number(getComputedStyle(button.closest(".vz-shell")!).zoom)||1;
+      spacer.style.height=Math.ceil((Math.max(0,desired+window.innerHeight-tailTop)+1)/scale)+"px";
     }
     window.scrollTo({top:desired,behavior:"auto"});
   },[open]);

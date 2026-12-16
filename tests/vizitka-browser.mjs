@@ -45,6 +45,15 @@ try{
   for(const [w,h] of [[360,640],[375,667],[390,844],[412,915],[430,932]])await fit(page,w,h,true);
   await page.locator(".vz-language").click();assert.ok((await page.locator(".vz-motto h2").innerText()).includes("Who I am"));
   await fit(page,360,640,true);await page.locator(".vz-language").click();
+  // Default desktop compactness: viewport dimensions exclude browser chrome.
+  for(const [w,h] of [[1024,600],[1280,600],[1366,650],[1440,760],[1920,900]]){
+    await fit(page,w,h,true);
+    const geometry=await page.locator(".vz-shell").evaluate(e=>({zoom:Number(getComputedStyle(e).zoom),width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}));
+    assert.equal(geometry.zoom,.5);
+    assert.ok(geometry.width<=521,JSON.stringify({w,h,geometry}));
+    console.log("desktop card compact",w,h,JSON.stringify(geometry));
+    if(w===1280)await page.screenshot({path:screenshots+"/front-desktop-compact.png"});
+  }
   await page.setViewportSize({width:1280,height:1000});
   await page.screenshot({path:screenshots+"/front-desktop.png",fullPage:true});
   const frontGeometry=await page.evaluate(()=>Object.fromEntries([".vz-grid",".vz-handshake",".vz-promise",".vz-qr-trigger"].map(sel=>{const r=document.querySelector(sel).getBoundingClientRect();return [sel,{top:r.top,bottom:r.bottom,x:r.x+r.width/2}]})));
@@ -65,6 +74,15 @@ try{
   for(const [a,b,key] of [[".vz-grid",".vz-rub-grid","bottom"],[".vz-handshake",".vz-handshake","top"],[".vz-promise",".vz-promise","top"],[".vz-qr-trigger",".vz-dimension-toggle","top"],[".vz-qr-trigger",".vz-dimension-toggle","x"]]) assert.ok(Math.abs(frontGeometry[a][key]-rubGeometry[b][key])<=2,JSON.stringify({a,b,key,frontGeometry,rubGeometry}));
   assert.ok((await page.locator(".vz-bible").innerText()).includes("„… čas boření a čas stavení …“"));
   await page.screenshot({path:screenshots+"/rub-desktop.png",fullPage:true});
+  for(const [w,h] of [[1024,600],[1280,600],[1366,650],[1440,760],[1920,900]]){
+    await fit(page,w,h);
+    const geom=await page.locator(".vz-flip-back").boundingBox();
+    assert.ok(geom.y>=0&&geom.y+geom.height<=h+1,JSON.stringify({w,h,geom}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2));
+    if(w===1280)await page.screenshot({path:screenshots+"/rub-desktop-compact.png"});
+  }
+  await page.setViewportSize({width:1280,height:1000});
+  await page.waitForTimeout(100);
   await page.locator(".vz-story-front .vz-story-toggle").click();await page.waitForTimeout(600);
   assert.equal(await page.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
   assert.equal(await page.locator(".vz-story-front").evaluate(e=>e.inert),true);
@@ -114,6 +132,34 @@ try{
   await page.getByRole("link",{name:"Jaroslav",exact:true}).click();await page.waitForURL("**/vizitka?flip=left");await loaded(page,".vz-flip-front");
   await page.getByRole("link",{name:"Kontakt",exact:true}).click();await page.waitForURL("**/vizitka/rub?from=contact");await loaded(page,".vz-story-rotor");
   await page.getByRole("link",{name:"Kdo jsem",exact:true}).click();await page.waitForURL("**/vizitka?flip=right");await loaded(page,".vz-flip-front");
+  // All four project details share the same two reusable spatial modules.
+  for(const slug of ["prstoklady","stromek","organy","lapse"]){
+    await page.goto(base+"/vizitka");
+    await page.locator('.vz-card[href="/vizitka/'+slug+'"]').click();
+    await page.waitForURL("**/vizitka/"+slug);
+    await loaded(page,".vz-project-frame");
+    for(const [w,h] of [[360,640],[390,844],[412,915],[430,932],[1024,600],[1280,600],[1366,650],[1920,900]]){
+      await page.setViewportSize({width:w,height:h});
+      const g=await page.evaluate(()=>{
+        const blocks=[...document.querySelectorAll(".vz-project-block")].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,sw:e.scrollWidth,cw:e.clientWidth,sh:e.scrollHeight,ch:e.clientHeight}});
+        return {blocks,docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,viewportH:innerHeight};
+      });
+      const [a,b]=g.blocks;
+      assert.ok(Math.abs(a.w-b.w)<=1&&Math.abs(a.h-b.h)<=1,JSON.stringify({slug,w,h,g}));
+      assert.ok(g.docW<=w+1&&g.docH<=h+2,JSON.stringify({slug,w,h,g}));
+      assert.ok(g.blocks.every(b=>b.sw<=b.cw+1&&b.sh<=b.ch+1),JSON.stringify({slug,w,h,g}));
+      if(w<=720)assert.ok(Math.abs(a.x-b.x)<=1&&Math.abs(a.y+a.h+8-b.y)<=1,JSON.stringify(g));
+      else assert.ok(Math.abs(a.y-b.y)<=1&&Math.abs(a.x+a.w+8-b.x)<=1,JSON.stringify(g));
+      if(w===390||w===1280){
+        assert.ok(Math.abs(a.w-370)<=1&&Math.abs(a.h-402)<=1,JSON.stringify(g));
+        await page.screenshot({path:screenshots+"/project-"+slug+"-"+w+".png"});
+      }
+      console.log("project modules",slug,w,h,JSON.stringify(g.blocks));
+    }
+    await page.getByRole("link",{name:"Zpět na vizitku",exact:false}).click();
+    await page.waitForURL("**/vizitka");
+  }
+  await page.setViewportSize({width:1280,height:1000});
   await page.goto(base+"/vizitka/jukebox");await loaded(page,".vz-track");assert.equal(await page.locator(".vz-track").count(),6);
   assert.deepEqual(await page.locator(".vz-track").evaluateAll(a=>a.map(e=>e.href)),["https://youtu.be/YwDlGuGtJlY","https://youtu.be/8EJQtiJqF8s","https://youtu.be/7WXydBfsdKo","https://youtu.be/thCQGH5dhZM","https://youtu.be/mC0xJ-rPA0c","https://youtu.be/bNSLO-eiLIM"]);
   await page.screenshot({path:screenshots+"/jukebox-desktop.png",fullPage:true});

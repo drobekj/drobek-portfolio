@@ -350,3 +350,67 @@ html:has(.vz-rub-return) { overflow-anchor:none;scroll-behavior:auto; }
   .vz-rub-grid .vz-story-rear { position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain; }
   .vz-rub-grid .vz-story-text { font-size:clamp(12px,2.8vw,16px);padding-top:7px;line-height:1.45;overflow-wrap:anywhere; }
 }
+
+/* Reversible pre-B16 spatial experiment. Desktop card uses half the previous
+   scale, not browser zoom or a viewport transform. Mobile card is untouched.
+   Details derive both desktop modules from a 390 x 844 CSS-pixel viewport:
+   usable 370 x 812, gap 8, two 370 x 402 modules. */
+@media(min-width:721px) {
+  .vz-shell:has(.vz-flip-front,.vz-rub-return) { zoom:.5; }
+  .vz-shell:has(.vz-flip-front) .vz-qr-dialog { zoom:2; }
+}
+.vz-shell:has(.vz-project-frame) {
+  max-width:none;
+  padding:14px 10px 18px;
+}
+.vz-project-frame {
+  --vz-block-gap:8px;
+  --vz-mobile-module-width:370;
+  --vz-mobile-module-height:402;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:var(--vz-block-gap);
+  width:100%;
+  height:calc(100svh - 32px);
+  margin:0 auto;
+  text-align:left;
+}
+.vz-project-block {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  padding:clamp(12px,3vw,20px);
+  border:1px solid #527b9c;
+  border-radius:12px;
+  background:linear-gradient(145deg,#102d43bb,#051321);
+  overflow:auto;
+}
+.vz-project-back { align-self:flex-start;color:#a0d7f6!important;font-size:14px;padding:4px 0; }
+.vz-project-back:hover { color:white!important; }
+.vz-project-prototype {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  text-align:center;
+}
+.vz-project-block-id {
+  color:#e4bd70;
+  font:700 40px/1 Georgia,serif;
+}
+.vz-project-block h1 { font-size:clamp(23px,5.5vw,28px);line-height:1.15;overflow-wrap:anywhere; }
+.vz-project-prototype p { margin:0;color:#a0d7f6;font-size:15px; }
+.vz-project-prototype .vz-project-note { font-size:12px;color:#b0c1d1; }
+@media(min-width:721px) {
+  .vz-project-frame {
+    width:min(100%,748px,calc((100svh - 32px) * 1.840796 + 8px));
+    height:auto;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto;
+  }
+  .vz-project-block { aspect-ratio:var(--vz-mobile-module-width) / var(--vz-mobile-module-height); }
+}

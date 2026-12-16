@@ -15,11 +15,22 @@ export default async function Detail({params}: {params: Promise<{slug:string}>})
   if (slug === "pribeh" || slug === "kontakt") redirect("/vizitka/rub?from=" + (slug === "pribeh" ? "story" : "contact"));
   const p = projects.find(p => p.slug === slug);
   if (!p) notFound();
-  return <article className="vz-detail">
-    <Link href="/vizitka" className="vz-back">← Zpět na vizitku</Link>
-    <p className="vz-eyebrow">Jaroslav Drobek</p>
-    <h1>{p.title}</h1>
-    <div className="vz-rule" aria-hidden="true"/>
-    <div className="vz-placeholder"><p className="vz-eyebrow">{p.subtitle}</p>{slug === "lapse" && <p>Studijní model, nikoli produkční model.</p>}<p>Připravujeme.</p></div>
+  return <article className="vz-project-frame" aria-label={p.title}>
+    <section className="vz-project-block" aria-labelledby="vz-project-title">
+      <Link href="/vizitka" className="vz-project-back">← Zpět na vizitku</Link>
+      <div className="vz-project-prototype">
+        <span className="vz-project-block-id">A</span>
+        <h1 id="vz-project-title">{p.title}</h1>
+        <p className="vz-eyebrow">{p.subtitle}</p>
+        <p>Prostor pro obsah</p>
+        {slug === "lapse" && <p className="vz-project-note">Studijní model, nikoli produkční model.</p>}
+      </div>
+    </section>
+    <section className="vz-project-block" aria-label="Blok B">
+      <div className="vz-project-prototype">
+        <span className="vz-project-block-id">B</span>
+        <p>Prostor pro obsah</p>
+      </div>
+    </section>
   </article>;
 }
