@@ -138,7 +138,7 @@ try{
     await page.locator('.vz-card[href="/vizitka/'+slug+'"]').click();
     await page.waitForURL("**/vizitka/"+slug);
     await loaded(page,".vz-project-frame");
-    for(const [w,h] of [[360,640],[390,844],[412,915],[430,932],[1024,600],[1280,600],[1366,650],[1920,900]]){
+    for(const [w,h] of [[360,640],[390,844],[412,915],[430,932],[720,844],[721,844],[800,900],[1024,600],[1280,600],[1366,650],[1440,760],[1920,900],[2560,1440]]){
       await page.setViewportSize({width:w,height:h});
       const g=await page.evaluate(()=>{
         const blocks=[...document.querySelectorAll(".vz-project-block")].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,sw:e.scrollWidth,cw:e.clientWidth,sh:e.scrollHeight,ch:e.clientHeight}});
@@ -150,8 +150,12 @@ try{
       assert.ok(g.blocks.every(b=>b.sw<=b.cw+1&&b.sh<=b.ch+1),JSON.stringify({slug,w,h,g}));
       if(w<=720)assert.ok(Math.abs(a.x-b.x)<=1&&Math.abs(a.y+a.h+8-b.y)<=1,JSON.stringify(g));
       else assert.ok(Math.abs(a.y-b.y)<=1&&Math.abs(a.x+a.w+8-b.x)<=1,JSON.stringify(g));
-      if(w===390||w===1280){
-        assert.ok(Math.abs(a.w-370)<=1&&Math.abs(a.h-402)<=1,JSON.stringify(g));
+      // Mobile stays pixel-identical to the accepted layout; desktop grows until
+      // either usable width or usable height is exhausted, preserving the 370:402 ratio.
+      const expectedW=w<=720?w-20:Math.min((w-28)/2,(h-32)*370/402);
+      const expectedH=w<=720?(h-40)/2:expectedW*402/370;
+      assert.ok(Math.abs(a.w-expectedW)<=1&&Math.abs(a.h-expectedH)<=1,JSON.stringify({slug,w,h,expectedW,expectedH,g}));
+      if(w===390||w===1280||w===1920){
         await page.screenshot({path:screenshots+"/project-"+slug+"-"+w+".png"});
       }
       console.log("project modules",slug,w,h,JSON.stringify(g.blocks));
