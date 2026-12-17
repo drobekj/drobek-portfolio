@@ -19,7 +19,7 @@ function updateLanguage(language:VizitkaLanguage){
 }
 export function VizitkaLanguageProvider({children}:{children:ReactNode}){
  const language=useSyncExternalStore(subscribe,readLanguage,()=>"cs" as const);
- useEffect(()=>{try{sessionStorage.setItem("vizitka-language",language);}catch{}},[language]);
+ useEffect(()=>{try{if(language==="en")sessionStorage.setItem("vizitka-language",language);}catch{}},[language]);
  return <LanguageContext.Provider value={{language,setLanguage:updateLanguage}}><section className="vz" lang={language}>{children}</section></LanguageContext.Provider>;
 }
 export function useVizitkaLanguage(){const context=useContext(LanguageContext);if(!context)throw new Error("Missing VizitkaLanguageProvider");return context;}
