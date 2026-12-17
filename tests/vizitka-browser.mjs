@@ -96,7 +96,8 @@ try{
         assert.equal(await next.isEnabled(),true);
         await next.tap();
         assert.equal(await mobile.locator(".vz-fingering #A").getAttribute("data-scene"),String((i+1)%6));
-        assert.equal(await next.evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(232, 196, 126)");
+        assert.equal(await next.getAttribute("data-touch-pressed"),null);
+        await mobile.waitForFunction(()=>getComputedStyle(document.querySelector(".vz-fingering").shadowRoot.querySelector("#next")).backgroundColor==="rgb(232, 196, 126)");
       }
     }
   }finally{await touch.close();}
