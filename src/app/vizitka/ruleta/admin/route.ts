@@ -32,7 +32,7 @@ export async function POST(req:NextRequest){
       if(etag===null && (body.operation as {action?:string})?.action!=="import")return reply({error:"Nejprve importujte originální JSON."},409);
       if(etag!==null && (body.operation as {action?:string})?.action==="import")return reply({error:"Úložiště je již inicializováno."},409);
       let next;
-      try{next=applyOperation(state,body.operation);}catch{return reply({error:"Neplatná operace nebo příspěvek."},400);}
+      try{next=applyOperation(state,body.operation);}catch(error){return reply({error:error instanceof Error&&error.message==="Zdroj překladu se neshoduje."?"Zdroj překladu se neshoduje. Zkontrolujte aktuální zálohu.":"Neplatná operace nebo příspěvek."},400);}
       try{
         await writeState(next,etag);
         return reply({state:next,etag:contentRevision(next)});

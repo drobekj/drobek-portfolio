@@ -1,6 +1,7 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
 
-export type Thought = { id: string; title: string; text: string; category?: string; date?: string; editorial_note?: string; project?: string };
+export type EnglishThought = { title:string; text:string };
+export type Thought = { id: string; title: string; text: string; english?: EnglishThought; category?: string; date?: string; editorial_note?: string; project?: string };
 export type RouletteState = { version: 1; posts: Thought[]; assignments: Record<string, number>; spinMs: number };
 export type WheelColor = "red" | "black" | "green";
 import { europeanOrder } from "./wheel-order.js";
@@ -31,6 +32,11 @@ export function normalizePost(value: unknown, newId?: string): Thought {
   const result: Thought = { id, title: field(p.title, 300, true), text: field(p.text, 12000, true) };
   for (const key of ["category","date","editorial_note","project"] as const) {
     if (p[key] !== undefined) result[key] = field(p[key], 2000);
+  }
+  if(p.english!==undefined&&p.english!==null){
+    if(typeof p.english!=="object")throw Error("Neplatný překlad.");
+    const e=p.english as Record<string,unknown>;
+    result.english={title:field(e.title,300,true),text:field(e.text,12000,true)};
   }
   return result;
 }
@@ -89,7 +95,7 @@ export function spin(state: RouletteState, draw: Draw = secureDraw) {
   if (number === 0) return { number, color, kind: "zero" as const, text: "Bůh je s tebou!" };
   const post = state.posts.length > 36 ? state.posts[draw(state.posts.length)] : state.posts.find(p=>state.assignments[p.id]===number);
   if (!post) return { number, color, kind: "empty" as const, text: "Tentokrát jste měli smůlu." };
-  return { number, color, kind: "thought" as const, title: post.title, text: post.text };
+  return { number, color, kind: "thought" as const, title: post.title, text: post.text, ...(post.english?{english:post.english}:{}) };
 }
 export function applyOperation(state: RouletteState, value: unknown): RouletteState {
   if (!value || typeof value !== "object") throw Error("Neplatná operace.");
@@ -105,7 +111,28 @@ export function applyOperation(state: RouletteState, value: unknown): RouletteSt
       break;
     case "edit": {
       if (typeof op.id !== "string" || !posts.some(p=>p.id===op.id)) throw Error("Příspěvek nenalezen.");
-      posts = posts.map(p=>p.id===op.id ? normalizePost({...p, ...(op.post as object)},p.id) : p);
+      posts=posts.map(p=>{
+        if(p.id!==op.id)return p;
+        const patch=op.post as Partial<Thought>;
+        const merged={...p,...patch};
+        if((merged.title!==p.title||merged.text!==p.text)&&JSON.stringify(merged.english)===JSON.stringify(p.english))delete merged.english;
+        return normalizePost(merged,p.id);
+      });
+      break;
+    }
+    case "translate": {
+      // Atomic, source-bound import; never replace the Czech originals, IDs, wheel assignments or counter.
+      if(!Array.isArray(op.translations)||op.translations.length===0||op.translations.length>200)throw Error("Neplatný seznam překladů.");
+      const translated=new Map<string,EnglishThought>();
+      for(const row of op.translations){
+        if(!row||typeof row!=="object")throw Error("Neplatný překlad.");
+        const r=row as Record<string,unknown>,original=posts.find(p=>p.id===String(r.id));
+        if(!original||r.title!==original.title||r.text!==original.text||translated.has(original.id))throw Error("Zdroj překladu se neshoduje.");
+        const verified=normalizePost({...original,english:r.english},original.id);
+        if(!verified.english)throw Error("Neplatný překlad.");
+        translated.set(original.id,verified.english);
+      }
+      posts=posts.map(p=>translated.has(p.id)?{...p,english:translated.get(p.id)!}:p);
       break;
     }
     case "delete": {

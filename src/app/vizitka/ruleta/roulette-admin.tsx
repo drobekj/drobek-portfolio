@@ -2,7 +2,7 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import { useT,useVizitkaLanguage } from "../switches";
 import { SymbolIcon } from "../icons";
-type Post={id:string;title:string;text:string};
+type Post={id:string;title:string;text:string;english?:{title:string;text:string}};
 type Store={state:{posts:Post[];assignments:Record<string,number>};etag:string|null};
 type SpeechResult=ArrayLike<{transcript:string}> & {isFinal:boolean};
 type Recognition={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:{resultIndex:number;results:ArrayLike<SpeechResult>})=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
@@ -19,6 +19,7 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   const [editing,setEditing]=useState<string|null>(null);
   const [title,setTitle]=useState("");
   const [body,setBody]=useState("");
+  const [englishTitle,setEnglishTitle]=useState("");const [englishText,setEnglishText]=useState("");
   const [dictating,setDictating]=useState(false);
   const recognition=useRef<Recognition|null>(null);
   const wantsDictation=useRef(false);
@@ -70,12 +71,13 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
       const saved=op.action==="add"?next.state.posts.find(p=>!data.state.posts.some(old=>old.id===p.id)):
         op.action==="edit"?next.state.posts.find(p=>p.id===op.id):undefined;
       setData(next);setSelected([]);setDeletePending(null);
-      if(op.action!=="delete" || (editing!==null&&!next.state.posts.some(p=>p.id===editing))){setEditing(null);setTitle("");setBody("");}
+      if((op.action!=="delete"&&op.action!=="translate") || (editing!==null&&!next.state.posts.some(p=>p.id===editing))){setEditing(null);setTitle("");setBody("");setEnglishTitle("");setEnglishText("");}
       if(saved){
         setSavedId(saved.id);
         const number=next.state.assignments[saved.id];
         report(`Uloženo: ${saved.title}${number!==undefined?` · číslo ${number}`:""}.`);
-      }else if(op.action==="delete") report(`Smazáno: ${data.state.posts.length-next.state.posts.length} příspěvků.`);
+      }else if(op.action==="translate") report("Překlady uloženy.");
+      else if(op.action==="delete") report(`Smazáno: ${data.state.posts.length-next.state.posts.length} příspěvků.`);
       else report("Uloženo.");
       onChanged();
     }catch{report("Zápis selhal. Vstup zůstal zachován.");}finally{setBusy(false);}
@@ -84,6 +86,12 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
     if(!file)return;
     if(file.size>2_500_000){setMessage("Soubor je příliš velký.");return;}
     try {const posts=JSON.parse(await file.text());if(!Array.isArray(posts)){setMessage("Očekávám původní JSON pole příspěvků.");return;}await operation({action:"import",posts});}
+    catch{setMessage("Soubor není platný JSON.");}
+  }
+  async function importTranslations(file:File|null){
+    if(!file)return;
+    if(file.size>2_500_000){setMessage("Soubor je příliš velký.");return;}
+    try {const translations=JSON.parse(await file.text());if(!Array.isArray(translations)){setMessage("Očekávám JSON pole překladů.");return;}await operation({action:"translate",translations});}
     catch{setMessage("Soubor není platný JSON.");}
   }
   function dictate(){
@@ -121,21 +129,22 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
   }
   async function logout(){
     stopDictation();
-    try{await fetch("/vizitka/ruleta/auth/logout",{method:"POST"});}finally{setData(null);setSelected([]);setEditing(null);setTitle("");setBody("");await load();}
+    try{await fetch("/vizitka/ruleta/auth/logout",{method:"POST"});}finally{setData(null);setSelected([]);setEditing(null);setTitle("");setBody("");setEnglishTitle("");setEnglishText("");await load();}
   }
   return <div className="vz-admin-panel">
     <h3>{t("Správa myšlenek")}</h3>
     <p role="status">{t(message)}</p>
     {login&&<form method="get" action="/vizitka/ruleta/auth/login"><button className="vz-spin" type="submit">{t("Přihlásit se přes Google")}</button></form>}
     {data && <>
-      {language==="en"&&<p className="vz-note">Posts are shown and edited in their original language.</p>}
+      {language==="en"&&<p className="vz-note">Original text and English translation are stored separately. Editing the original invalidates an unchanged translation.</p>}
       <div className="vz-admin-actions"><button type="button" onClick={load} disabled={busy}>{t("Obnovit seznam")}</button><button type="button" onClick={logout}>{t("Odhlásit")}</button></div>
       {data.etag===null?<label className="vz-import">{t("Prvotní import originálního JSON")}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void importFile(e.target.files?.[0]??null)}/></label>:<>
         <p>{data.state.posts.length} {language==="en"?"posts · mode":"příspěvků · režim"} {data.state.posts.length<=36?"A":"B"}</p>
+        {language==="en"&&<><p>{data.state.posts.filter(p=>p.english).length}/{data.state.posts.length} English translations</p><label className="vz-import">Import English translations (JSON)<input type="file" accept=".json,application/json" disabled={busy||dictating||deletePending!==null} onChange={e=>{const file=e.target.files?.[0]??null;e.target.value="";void importTranslations(file);}}/></label></>}
         <div ref={listRef} className="vz-admin-list">{data.state.posts.map(p=><div key={p.id} ref={p.id===savedId?savedRowRef:undefined} className="vz-admin-item" style={p.id===savedId?{borderColor:"#ffc779"}:undefined}>
-          <label><input type="checkbox" checked={selected.includes(p.id)} disabled={busy} onChange={e=>{setDeletePending(null);setDeleteMessage("");setSelected(old=>e.target.checked?[...old,p.id]:old.filter(id=>id!==p.id));}}/><span>{p.title}</span></label>
+          <label><input type="checkbox" checked={selected.includes(p.id)} disabled={busy} onChange={e=>{setDeletePending(null);setDeleteMessage("");setSelected(old=>e.target.checked?[...old,p.id]:old.filter(id=>id!==p.id));}}/><span>{language==="en"?(p.english?.title??p.title):p.title}</span></label>
           <small>{data.state.assignments[p.id]??"–"}</small>
-          <button type="button" disabled={busy||dictating||deletePending!==null} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setFormMessage("");}}>{t("Upravit")}</button>
+          <button type="button" disabled={busy||dictating||deletePending!==null} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setEnglishTitle(p.english?.title??"");setEnglishText(p.english?.text??"");setFormMessage("");}}>{t("Upravit")}</button>
         </div>)}</div>
         <div className="vz-admin-actions" style={{alignItems:"center"}}>
           {deletePending ? <>
@@ -145,15 +154,16 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
           </> : <button type="button" disabled={busy||dictating||selected.length===0} onClick={()=>{setDeleteMessage("");setDeletePending([...selected]);}}>{language==="en"?`Delete selected (${selected.length})`:`Smazat vybrané (${selected.length})`}</button>}
         </div>
         {deleteMessage && <p role="status" aria-live="polite">{t(deleteMessage)}</p>}
-        <form className="vz-admin-form" onSubmit={e=>{e.preventDefault();void operation(editing?{action:"edit",id:editing,post:{title,text:body}}:{action:"add",post:{title,text:body}});}}>
+        <form className="vz-admin-form" onSubmit={e=>{e.preventDefault();if(Boolean(englishTitle.trim())!==Boolean(englishText.trim())){setFormMessage("Překlad vyžaduje nadpis i text.");return;}const post={title,text:body,english:englishTitle.trim()&&englishText.trim()?{title:englishTitle,text:englishText}:null};void operation(editing?{action:"edit",id:editing,post}:{action:"add",post});}}>
           <div className="vz-admin-actions" style={{alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
             <h3>{t(editing?"Upravit příspěvek":"Přidat příspěvek")}</h3>
             <button type="submit" disabled={busy||dictating||deletePending!==null}>{t(busy?"Ukládám…":"Uložit")}</button>
           </div>
           <p role="status" aria-live="polite">{t(formMessage)}</p>
-          <label>{t("Nadpis")}<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
-          <label>{t("Text")}<textarea aria-label={t("Text")} value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
-          <div className="vz-admin-actions"><button type="button" className="vz-mic" disabled={busy||deletePending!==null} aria-pressed={dictating} aria-label={t(dictating?"Ukončit diktování":"Spustit diktování")} title={t(dictating?"Ukončit diktování":"Spustit diktování")} onClick={dictate}><SymbolIcon name={dictating?"stop":"mic"}/></button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>{t("Zrušit editaci")}</button>}</div>
+          <label>{language==="en"?"Original title":t("Nadpis")}<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
+          <label>{language==="en"?"Original text":t("Text")}<textarea aria-label={language==="en"?"Original text":t("Text")} value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
+          {language==="en"&&<><label>English title<input value={englishTitle} onChange={e=>setEnglishTitle(e.target.value)} maxLength={300}/></label><label>English text<textarea value={englishText} onChange={e=>setEnglishText(e.target.value)} maxLength={12000} rows={6}/></label></>}
+          <div className="vz-admin-actions"><button type="button" className="vz-mic" disabled={busy||deletePending!==null} aria-pressed={dictating} aria-label={t(dictating?"Ukončit diktování":"Spustit diktování")} title={t(dictating?"Ukončit diktování":"Spustit diktování")} onClick={dictate}><SymbolIcon name={dictating?"stop":"mic"}/></button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setEnglishTitle("");setEnglishText("");setFormMessage("");}}>{t("Zrušit editaci")}</button>}</div>
         </form>
       </>}
     </>}

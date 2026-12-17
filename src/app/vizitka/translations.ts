@@ -1,5 +1,9 @@
 // Shared English interface translations; do not mutate authored posts or source documents.
 const en:Record<string,string> = {
+  "Překlady uloženy.":"Translations saved.",
+  "Očekávám JSON pole překladů.":"Expected a JSON array of translations.",
+  "Překlad vyžaduje nadpis i text.":"A translation requires both title and text.",
+  "Zdroj překladu se neshoduje. Zkontrolujte aktuální zálohu.":"Translation source mismatch. Check the current backup.",
   "Matematika · Vývoj · Hudba": "Mathematics · Development · Music",
   "Abstrakce · Realizace · Estetika": "Abstraction · Implementation · Aesthetics",
   "Nové nápady · Nové technologie · Nové příležitosti": "New ideas · New technologies · New opportunities",

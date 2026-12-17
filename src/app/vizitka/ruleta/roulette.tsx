@@ -5,7 +5,7 @@ import { RouletteAdmin } from "./roulette-admin";
 type Color="red"|"black"|"green";
 type Palette={mode:"A"|"B";colors:Color[];spinMs:number};
 function formatSpinTime(ms:number){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,"0")).join(":");}
-type Result={number:number;color:Color;kind:"zero"|"empty"|"thought";title?:string;text:string};
+type Result={number:number;color:Color;kind:"zero"|"empty"|"thought";title?:string;text:string;english?:{title:string;text:string}};
 import { europeanOrder } from "./wheel-order.js";
 import { SPIN_MS } from "./spin-timing.js";
 const ORDER:readonly number[]=europeanOrder;
@@ -111,7 +111,7 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
         {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title={t("Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (od této verze 9 s za losování)")}>{t("Celkem v pohybu:")} {formatSpinTime(palette.spinMs)}</p>}
         <div className="vz-result" aria-live="polite">
           {status && <p>{t(status)}</p>}
-          {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{result.title}</h3>}<p>{result.kind==="thought"?result.text:t(result.text)}</p>{language==="en"&&result.kind==="thought"&&<small>Original-language post</small>}</>}
+          {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{language==="en"&&result.english?result.english.title:result.title}</h3>}<p>{result.kind==="thought"?(language==="en"&&result.english?result.english.text:result.text):t(result.text)}</p>{language==="en"&&result.kind==="thought"&&!result.english&&<small>English translation pending · original-language post</small>}</>}
         </div>
       </>}
     </div>
