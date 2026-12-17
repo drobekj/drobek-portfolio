@@ -49,6 +49,8 @@ export async function verifyFingering(page,screenshots){
   await tab(3).click();
   for(const [i,label] of ["Funkcionál","Optimalizace","Prstoklad","HUMAN validace"].entries()){assert.equal(await host.locator(".cycle .lit").innerText(),label);assert.ok((await host.locator("#bfoot").innerText()).includes((i+1)+"/4"));await host.locator("#cycle").click()}
   await tab(4).click();
+  await page.evaluate(()=>{window.__slotCues=[];const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.src.includes("/slot-"))window.__slotCues.push({src:this.src.split("/").pop(),heading:document.querySelector(".vz-fingering").shadowRoot.querySelector("#b h2")?.textContent});return original.call(this)}});
+  await host.locator("#sound").click();
   assert.equal(await host.locator("#gen .reels").getAttribute("aria-label"),"Skóre 414");
   for(const n of [234,216,270,72]){
     await host.locator("#scorestep").click();
@@ -61,6 +63,9 @@ export async function verifyFingering(page,screenshots){
     assert.equal(await host.locator("#gen .strip").evaluateAll(els=>els.every(e=>e.children.length===1&&(!e.style.transform||e.style.transform==="none"))),true);
   }
   assert.ok((await B.innerText()).includes("Generátor vítězí!"));
+  assert.deepEqual(await page.evaluate(()=>window.__slotCues.map(c=>c.src)),["slot-loss.wav","slot-loss.wav","slot-loss.wav","slot-win.wav"]);
+  assert.equal(await page.evaluate(()=>window.__slotCues.at(-1).heading),"Generátor vítězí!");
+  await host.locator("#sound").click();
   await host.locator("#scorereset").click();assert.equal(await host.locator("#gen .reels").getAttribute("aria-label"),"Skóre 414");
   await tab(5).click();
   assert.ok((await B.innerText()).includes("Hudební ukázka bude doplněna."));
