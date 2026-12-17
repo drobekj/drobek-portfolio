@@ -66,7 +66,19 @@ try{
     await en.goto(base+"/vizitka/ruleta?admin=1&lang=en");await en.getByRole("button",{name:"Sign in with Google"}).waitFor();assert.equal(await en.locator(".vz-admin-panel h3").innerText(),"Manage thoughts");assert.equal(await en.locator(".vz-admin-panel [role=status]").innerText(),"Sign in as administrator.");
     await en.goto(base+"/vizitka/prstoklady?lang=en");const exhibit=en.locator(".vz-fingering");await exhibit.locator("#A").waitFor();
     await exhibit.locator("#ahead").getByText("Math serves up fingering / Score Fingering Lab").waitFor();
-    for(let i=0;i<6;i++){await exhibit.locator('[data-step="'+i+'"]').click();assert.ok(!/[áčďéěíňřšťúůýž]/i.test(await exhibit.locator("#a").innerText()));assert.ok(!/[áčďéěíňřšťúůýž]/i.test(await exhibit.locator("#b").innerText()));await en.screenshot({path:screenshots+"/english-fingering-mobile-"+i+".png"});}
+    for(let i=0;i<6;i++){await exhibit.locator('[data-step="'+i+'"]').click();assert.ok(!/[áčďéěíňřšťúůýž]/i.test(await exhibit.locator("#a").innerText()));assert.ok(!/[áčďéěíňřšťúůýž]/i.test(await exhibit.locator("#b").innerText()));await exhibit.locator("#b img").evaluateAll(els=>Promise.all(els.map(e=>e.decode().catch(()=>{}))));await en.screenshot({path:screenshots+"/english-fingering-mobile-"+i+".png"});}
+    for(const viewport of [{width:360,height:640},{width:390,height:844},{width:1280,height:800}]){
+      await en.setViewportSize(viewport);
+      for(let i=0;i<6;i++){
+        await exhibit.locator('[data-step="'+i+'"]').click();
+        await exhibit.locator("#b img").evaluateAll(els=>Promise.all(els.map(e=>e.decode().catch(()=>{}))));
+        const g=await exhibit.evaluate(el=>{const r=el.shadowRoot, a=r.querySelector("#A"),b=r.querySelector("#B");return {a:a.getBoundingClientRect().width,b:b.getBoundingClientRect().width,docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,content:[r.querySelector("#a"),r.querySelector("#b")].map(x=>({w:x.clientWidth,sw:x.scrollWidth,h:x.clientHeight,sh:x.scrollHeight})),broken:[...r.querySelectorAll("#a img,#b img")].filter(x=>x.complete&&!x.naturalWidth).length}});
+        assert.ok(Math.abs(g.a-g.b)<=1&&g.docW<=viewport.width+1&&g.docH<=viewport.height+2,JSON.stringify({viewport,i,g}));
+        assert.equal(g.broken,0);
+        if(viewport.width===390&&i===1)assert.ok(g.content[0].sh<=g.content[0].h+2,JSON.stringify({viewport,i,g}));
+        if(viewport.width===1280)await en.screenshot({path:screenshots+"/english-fingering-desktop-"+i+".png"});
+      }
+    }
     await exhibit.locator("#finale").click();assert.equal(await exhibit.locator("#b h2").innerText(),"Human wins!");
     await exhibit.locator("#language").click();await exhibit.locator("#ahead").getByText("Prstoklady servíruje matematika / Score fingering lab").waitFor();
     await exhibit.locator("#back").click();await loaded(en,".vz-flip-front");assert.equal(await en.locator(".vz").getAttribute("lang"),"cs");

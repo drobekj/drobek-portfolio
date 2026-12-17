@@ -100,7 +100,7 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
     if(!Ctor){setFormMessage("Diktování tento prohlížeč nepodporuje. Použijte textový vstup.");return;}
     const r=new Ctor();
     recognition.current=r;wantsDictation.current=true;
-    r.lang=language==="en"?"en-GB":"cs-CZ";r.continuous=true;r.interimResults=false;
+    r.lang="cs-CZ";r.continuous=true;r.interimResults=false;
     const finish=()=>{wantsDictation.current=false;recognition.current=null;setDictating(false);};
     r.onresult=e=>{
       if(recognition.current!==r)return;
