@@ -10,10 +10,11 @@ export async function generateMetadata({params}: {params: Promise<{slug:string}>
   const title = slug === "pribeh" ? "Milníky" : slug === "kredo" ? "Krédo" : slug === "kontakt" ? "Kontakt" : projects.find(p => p.slug === slug)?.title;
   return { title: { absolute: (title ?? "Vizitka") + " | Jaroslav Drobek" } };
 }
-export default async function Detail({params}: {params: Promise<{slug:string}>}) {
+export default async function Detail({params,searchParams}: {params: Promise<{slug:string}>;searchParams:Promise<{lang?:string}>}) {
   const {slug} = await params;
-  if (slug === "kredo") redirect("/vizitka/rub?from=story&panel=kredo");
-  if (slug === "pribeh" || slug === "kontakt") redirect("/vizitka/rub?from=" + (slug === "kontakt" ? "contact" : "story"));
+  const {lang}=await searchParams;const suffix=lang==="en"?"&lang=en":"";
+  if (slug === "kredo") redirect("/vizitka/rub?from=story&panel=kredo"+suffix);
+  if (slug === "pribeh" || slug === "kontakt") redirect("/vizitka/rub?from=" + (slug === "kontakt" ? "contact" : "story")+suffix);
   if (provisionalProjectLinks[slug]) redirect(provisionalProjectLinks[slug]);
   if (slug === "prstoklady") return <FingeringDetail/>;
   notFound();

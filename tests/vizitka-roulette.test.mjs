@@ -54,3 +54,15 @@ test("delete frees selected slots only, retains surviving assignments and aggreg
  const c=applyOperation(b,{action:"add",post:{title:"Synthetic",text:"Synthetic"}});
  assert.equal(c.posts.length,15);assert.equal(c.spinMs,b.spinMs);
 });
+
+test("English translations are source-bound, private-state additions with stable assignments and spin count",()=>{
+ const a=countSpin(reconcile(emptyState(),posts(2),()=>0));
+ const row={...a.posts[0],english:{title:"English 1",text:"English body"}};
+ const b=applyOperation(a,{action:"translate",translations:[row]});
+ assert.equal(b.posts[0].title,a.posts[0].title);assert.equal(b.posts[0].text,a.posts[0].text);assert.deepEqual(b.assignments,a.assignments);assert.equal(b.spinMs,a.spinMs);assert.notEqual(contentRevision(a),contentRevision(b));
+ assert.deepEqual(spin(b,()=>1).english,row.english);assert.equal(spin(b,()=>2).english,undefined);assert.deepEqual(decodeState(JSON.parse(JSON.stringify(b))),b);
+ assert.throws(()=>applyOperation(b,{action:"translate",translations:[{...row,text:"stale"}]}));
+ assert.throws(()=>applyOperation(b,{action:"translate",translations:[row,row]}));
+ const c=applyOperation(b,{action:"edit",id:"1",post:{text:"changed"}});assert.equal(c.posts[0].english,undefined);assert.equal(c.spinMs,b.spinMs);assert.deepEqual(c.assignments,b.assignments);
+ const d=applyOperation(c,{action:"edit",id:"1",post:{english:{title:"New translation",text:"New body"}}});assert.equal(d.posts[0].english.title,"New translation");
+});

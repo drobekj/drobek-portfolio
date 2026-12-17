@@ -14,5 +14,5 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default function VizitkaLayout({ children }: { children: React.ReactNode }) {
-  return <section className="vz" lang="cs"><VizitkaLanguageProvider><div className="vz-shell">{children}</div></VizitkaLanguageProvider></section>;
+  return <VizitkaLanguageProvider><div className="vz-shell">{children}</div></VizitkaLanguageProvider>;
 }

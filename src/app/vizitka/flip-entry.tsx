@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LanguageSwitch, Disciplines } from "./switches";
+import { LanguageSwitch, Disciplines, T, localizedHref, useVizitkaLanguage, LLink } from "./switches";
 
 export function FlipEntry({ children, front = false }: { children: ReactNode; front?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -21,7 +21,7 @@ export function FlipEntry({ children, front = false }: { children: ReactNode; fr
 }
 
 export function FlipLink({ href, children, direction="left", className }: { href:string; children:ReactNode; direction?:"left"|"right"; className?:string }) {
-  const router = useRouter();
+  const router = useRouter();const {language}=useVizitkaLanguage();href=localizedHref(href,language);
   const navigating = useRef(false);
   function click(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -43,7 +43,7 @@ export function FlipLink({ href, children, direction="left", className }: { href
 
 export function LayerHeader({ back = "/vizitka?flip=left" }: { back?: string }) {
   return <header className="vz-layer-header">
-    {back.includes("flip=left") ? <FlipLink href={back} className="vz-corner-control">← <span>Zpět</span></FlipLink> : <Link href={back} className="vz-corner-control">← <span>Zpět</span></Link>}
+    {back.includes("flip=left") ? <FlipLink href={back} className="vz-corner-control">← <span><T>Zpět</T></span></FlipLink> : <LLink href={back} className="vz-corner-control">← <span><T>Zpět</T></span></LLink>}
     <div className="vz-heading"><h1>Jaroslav Drobek</h1><Disciplines/></div>
     <LanguageSwitch/>
   </header>;

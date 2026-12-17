@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
+import { T,LImage,LGroup,LLink } from "../switches";
 import { asset, projects } from "../data";
 import { FlipEntry } from "../flip-entry";
 import { Disciplines, LanguageSwitch, Motto } from "../switches";
@@ -48,10 +47,10 @@ export default async function Rub({searchParams}: {searchParams: Promise<{panel?
     <div className="vz-rub-body">
       <div className="vz-rub-reference" aria-hidden="true" inert>
         <Motto/>
-        <p className="vz-opportunities">Nové nápady · Nové technologie · Nové příležitosti</p>
+        <p className="vz-opportunities"><T>Nové nápady · Nové technologie · Nové příležitosti</T></p>
         <div className="vz-grid">{projects.map(p=><div key={p.slug} className="vz-card">
           <div className="vz-art"/>
-          <div className="vz-cardbody"><div><h3>{p.title}</h3><p>{p.subtitle}</p></div><span className="vz-arrow">→</span></div>
+          <div className="vz-cardbody"><div><h3><T>{p.title}</T></h3><p><T>{p.subtitle}</T></p></div><span className="vz-arrow">→</span></div>
         </div>)}</div>
       </div>
       <div className="vz-rub-grid">
@@ -63,14 +62,14 @@ export default async function Rub({searchParams}: {searchParams: Promise<{panel?
         milestones={milestones.map(m => ({ title: m.title, href: asset(m.file), image: asset(m.image) }))}
         profiles={profiles.map(p => ({ title: p.title, href: asset(p.file) ?? (p.title === "Komerce" ? asset("cv-2026-12-14.pdf") : null), icon: p.icon }))}/>
       <section className="vz-rub-panel vz-rub-contact">
-        <h2><SymbolIcon name="mail"/>Kontakt</h2>
-        {groups.map((group,i) => <div key={i} className="vz-contact-group" role="group" aria-label={i===0?"Profesní":"Zájmové"}>
-          {group.map(c => <a key={c.label} className={c.icon==="instagram"?"vz-instagram":undefined} href={c.href} target={c.href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer"><SymbolIcon name={c.icon}/><span>{c.label}</span><span aria-hidden="true">↗</span></a>)}
-        </div>)}
-        <h3 className="vz-gold-rule">Vyšší moc</h3>
+        <h2><SymbolIcon name="mail"/><T>Kontakt</T></h2>
+        {groups.map((group,i) => <LGroup key={i} className="vz-contact-group" role="group" aria-label={i===0?"Profesní":"Zájmové"}>
+          {group.map(c => <a key={c.label} className={c.icon==="instagram"?"vz-instagram":undefined} href={c.href} target={c.href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer"><SymbolIcon name={c.icon}/><span><T>{c.label}</T></span><span aria-hidden="true">↗</span></a>)}
+        </LGroup>)}
+        <h3 className="vz-gold-rule"><T>Vyšší moc</T></h3>
         <a className="vz-church-link" href="https://orlovasceav.cz/" target="_blank" rel="noopener noreferrer">
-          <div className="vz-church-art">{church ? <Image src={church} alt="Interiér kostela" fill sizes="220px" unoptimized/> : <span className="vz-asset-pending">Originál čeká na přenos</span>}</div>
-          <span>Farní sbor SCEAV v Orlové</span><span aria-hidden="true">↗</span>
+          <div className="vz-church-art">{church ? <LImage src={church} alt="Interiér kostela" fill sizes="220px" unoptimized/> : <span className="vz-asset-pending"><T>Originál čeká na přenos</T></span>}</div>
+          <span><T>Farní sbor SCEAV v Orlové</T></span><span aria-hidden="true">↗</span>
         </a>
       </section>
       </div>
@@ -78,8 +77,8 @@ export default async function Rub({searchParams}: {searchParams: Promise<{panel?
     <DimensionFooter>
       <div className="vz-dim-grid">{dimensions.map(d => {
         const src = asset(d.file);
-        const body = <><div className="vz-dim-art">{src ? <Image src={src} alt="" fill sizes="(max-width: 600px) 92vw, 320px" unoptimized/> : <span className="vz-asset-pending">Originál čeká na přenos</span>}</div><div className="vz-dim-caption"><h3>{d.title}</h3><span aria-hidden="true">›</span></div></>;
-        return d.href ? d.external ? <a key={d.title} className="vz-dim-card" href={d.href} target="_blank" rel="noopener noreferrer">{body}</a> : <Link key={d.title} className="vz-dim-card" href={d.href}>{body}</Link> : <div key={d.title} className="vz-dim-card" aria-disabled="true">{body}</div>;
+        const body = <><div className="vz-dim-art">{src ? <LImage src={src} alt="" fill sizes="(max-width: 600px) 92vw, 320px" unoptimized/> : <span className="vz-asset-pending"><T>Originál čeká na přenos</T></span>}</div><div className="vz-dim-caption"><h3><T>{d.title}</T></h3><span aria-hidden="true">›</span></div></>;
+        return d.href ? d.external ? <a key={d.title} className="vz-dim-card" href={d.href} target="_blank" rel="noopener noreferrer">{body}</a> : <LLink key={d.title} className="vz-dim-card" href={d.href}>{body}</LLink> : <div key={d.title} className="vz-dim-card" aria-disabled="true">{body}</div>;
       })}</div>
     </DimensionFooter>
   </FlipEntry>;
