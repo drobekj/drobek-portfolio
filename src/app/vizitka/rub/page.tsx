@@ -37,7 +37,9 @@ const dimensions = [
   { title: "Jukebox", file: "jukebox-panel.webp", href: "/vizitka/jukebox" },
   { title: "Kulturistika", file: "kulturistika-panel.webp", href: asset("drobek_kulturistika_2024_optimized.pdf"), external: true },
 ];
-export default function Rub() {
+export default async function Rub({searchParams}: {searchParams: Promise<{panel?: string | string[]}>}) {
+  const {panel} = await searchParams;
+  const initialBack = panel === "kredo";
   const church = asset("kostel.webp");
   return <FlipEntry>
     <div className="vz-topbar"><span aria-hidden="true"/><LanguageSwitch/></div>
@@ -53,7 +55,7 @@ export default function Rub() {
         </div>)}</div>
       </div>
       <div className="vz-rub-grid">
-      <StoryPanel portrait={asset("portret_2023.jpg")}
+      <StoryPanel key={initialBack ? "kredo" : "milniky"} initialBack={initialBack} portrait={asset("portret_2023.jpg")}
         variants={[1990, 2005, 2023, 2035, 2050].flatMap(year => {
           const src = asset("portrait-display-" + year + ".webp") ?? asset(year === 2023 ? "portret_2023.jpg" : "portrait-" + year + ".webp");
           return src ? [{ year, src }] : [];

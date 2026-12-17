@@ -61,6 +61,30 @@ try{
   await page.locator(".vz-qr-trigger").click();assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),true);
   assert.equal(await page.locator(".vz-qr-url").getAttribute("href"),"https://drobek-portfolio.vercel.app/vizitka");
   await page.keyboard.press("Escape");assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),false);
+  // A shared Krédo link opens the rear panel on a fresh visit and reload.
+  const deepLink=await page.context().newPage();
+  try {
+    for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+      await deepLink.setViewportSize(viewport);
+      await deepLink.goto(base+"/vizitka/kredo");
+      await deepLink.waitForURL("**/vizitka/rub?from=story&panel=kredo");
+      await loaded(deepLink,".vz-story-rotor");
+      assert.equal(await deepLink.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
+      assert.equal(await deepLink.locator(".vz-story-front").evaluate(e=>e.inert),true);
+      await deepLink.reload();
+      await loaded(deepLink,".vz-story-rotor");
+      assert.equal(await deepLink.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
+      await deepLink.locator(".vz-story-rear .vz-story-toggle").click();
+      assert.equal(await deepLink.locator(".vz-story-front").getAttribute("aria-hidden"),"false");
+      await deepLink.goto(base+"/vizitka/rub?from=story");
+      await loaded(deepLink,".vz-story-rotor");
+      assert.equal(await deepLink.locator(".vz-story-front").getAttribute("aria-hidden"),"false");
+      await deepLink.goto(base+"/vizitka/pribeh");
+      await loaded(deepLink,".vz-story-rotor");
+      assert.equal(await deepLink.locator(".vz-story-front").getAttribute("aria-hidden"),"false");
+    }
+  } finally {await deepLink.close();}
+  console.log("Krédo direct link, reload, normal milestones and manual flip passed on mobile and desktop");
   await page.getByRole("link",{name:"Milníky",exact:true}).click();
   await page.waitForURL("**/vizitka/rub?from=story");await loaded(page,".vz-story-rotor");await page.waitForTimeout(400);
   assert.equal(await page.locator(".vz-story-front h2").innerText(),"Milníky");
