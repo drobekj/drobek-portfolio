@@ -27,6 +27,19 @@ export async function verifyFingering(page,screenshots){
       assert.ok(g.docW<=w+1&&g.docH<=h+2,JSON.stringify({w,h,i,g}));
       assert.ok(g.fontA===g.fontB&&g.headScroll<=g.headW+1,JSON.stringify({w,h,i,g}));
       assert.equal(g.broken,0,JSON.stringify({w,h,i,g}));
+      if(w<=720&&(i===1||i===5)){
+        const media=await host.evaluate((e,scene)=>{
+          const r=e.shadowRoot,art=r.querySelector("#b"),im=r.querySelector(scene===1?".mini-score":".finalmedia img"),svg=r.querySelector("#b .diagram");
+          const ratio=im.naturalWidth/im.naturalHeight,box=im.getBoundingClientRect();
+          return {width:art.clientWidth,imageWidth:Math.min(box.width,box.height*ratio),diagramHeight:svg?.getBoundingClientRect().height};
+        },i);
+        if(h>=800&&w<=430){
+          assert.ok(media.imageWidth>=media.width*.94,JSON.stringify({w,h,i,media}));
+          if(i===1)assert.ok(media.diagramHeight>=70,JSON.stringify({w,h,i,media}));
+        }
+        if(w===360&&h===640&&i===1)assert.ok(media.diagramHeight>=45,JSON.stringify(media));
+        console.log("mobile score layout",w,h,i,JSON.stringify(media));
+      }
       if([360,390,1024,1280,1920].includes(w))assert.ok(g.ar.every(x=>x.sw<=x.w+2&&x.sh<=x.h+2),JSON.stringify({w,h,i,g}));
       if(w<=720)assert.ok(Math.abs(g.a.x-g.b.x)<=1&&Math.abs(g.a.y+g.a.h+8-g.b.y)<=1);
       else assert.ok(Math.abs(g.a.y-g.b.y)<=1&&Math.abs(g.a.x+g.a.w+8-g.b.x)<=1);
