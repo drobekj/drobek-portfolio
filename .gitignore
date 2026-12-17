@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 error.txt
 output.txt
+
+# Reconstructed byte-identical public Vizitka PDF (source parts are versioned).
+/public/vizitka-assets/drobek_kulturistika_2024_optimized.pdf
