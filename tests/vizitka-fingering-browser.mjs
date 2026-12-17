@@ -49,15 +49,25 @@ export async function verifyFingering(page,screenshots){
   await tab(3).click();
   for(const [i,label] of ["Funkcionál","Optimalizace","Prstoklad","HUMAN validace"].entries()){assert.equal(await host.locator(".cycle .lit").innerText(),label);assert.ok((await host.locator("#bfoot").innerText()).includes((i+1)+"/4"));await host.locator("#cycle").click()}
   await tab(4).click();
-  for(const n of [414,234,216,270,72]){assert.equal(await host.locator("#gen .reels").getAttribute("aria-label"),"Skóre "+n);assert.equal(await host.locator("#hum .reels").getAttribute("aria-label"),"Skóre 90");if(n!==72)await host.locator("#scorestep").click()}
+  assert.equal(await host.locator("#gen .reels").getAttribute("aria-label"),"Skóre 414");
+  for(const n of [234,216,270,72]){
+    await host.locator("#scorestep").click();
+    assert.equal(await host.locator("#gen .reels").getAttribute("aria-label"),"Skóre "+n);
+    assert.equal(await host.locator("#hum .reels").getAttribute("aria-label"),"Skóre 90");
+    assert.ok(!(await B.innerText()).includes("Generátor vítězí!"));
+    assert.equal(await host.locator("#scorestep").isDisabled(),true);
+    if(n===72){await host.locator("#gen[data-settled=true]").waitFor();await host.locator("#b h2").filter({hasText:"Generátor vítězí!"}).waitFor();}
+    else await host.locator("#scorestep:enabled").waitFor();
+    assert.equal(await host.locator("#gen .strip").evaluateAll(els=>els.every(e=>e.children.length===1&&(!e.style.transform||e.style.transform==="none"))),true);
+  }
   assert.ok((await B.innerText()).includes("Generátor vítězí!"));
   await host.locator("#scorereset").click();assert.equal(await host.locator("#gen .reels").getAttribute("aria-label"),"Skóre 414");
   await tab(5).click();
   assert.ok((await B.innerText()).includes("Hudební ukázka bude doplněna."));
   assert.equal(await host.locator("#bfoot a").getAttribute("href"),"https://drobekj.tode.cz/score-fingering-lab/");
-  await host.locator("#finale").click();
-  await host.locator('#b img[src*="editor_3_na_4_once.gif"]').waitFor();assert.ok((await A.innerText()).includes("Fungující hudební opora."));
-  await host.locator('#b img[src$="score_5.webp"]').waitFor({timeout:6000});assert.ok((await A.innerText()).includes("Fungující hudební opora."));
+  const finaleStart=Date.now();await host.locator("#finale").click();
+  await host.locator('#b img[src*="editor_3_na_4_slow.gif"]').waitFor();assert.ok((await A.innerText()).includes("Fungující hudební opora."));
+  await host.locator('#b img[src$="score_5.webp"]').waitFor({timeout:10000});assert.ok(Date.now()-finaleStart>=6200);assert.ok((await A.innerText()).includes("Fungující hudební opora."));
   await host.locator("#b h2").filter({hasText:"Člověk vítězí!"}).waitFor({timeout:5000});
   assert.ok((await A.innerText()).includes("Fungující hudební opora."));
   await host.locator("#a h2").filter({hasText:"Nepřípustná pětice"}).waitFor({timeout:5000});
@@ -70,7 +80,8 @@ export async function verifyFingering(page,screenshots){
   assert.equal(await host.locator("#motion").getAttribute("aria-pressed"),"true");
   await tab(5).click();await host.locator("#finale").click();
   assert.ok((await host.locator("#a img").getAttribute("src")).endsWith("leva_ruka_malicek_poster.webp"));
-  await host.locator("#sound").click();assert.equal(await host.locator("#sound").getAttribute("aria-pressed"),"true");
+  assert.equal(await host.locator("#sound svg").count(),1);assert.equal(await host.locator("#sound").innerText(),"");
+  await host.locator("#sound").click();assert.equal(await host.locator("#sound").getAttribute("aria-pressed"),"true");assert.equal(await host.locator("#sound").getAttribute("aria-label"),"Vypnout zvuk");
   await host.locator("#sound").click();assert.equal(await host.locator("#sound").getAttribute("aria-pressed"),"false");
   await page.emulateMedia({reducedMotion:"no-preference"});await page.waitForTimeout(100);
   assert.equal(await host.locator("#motion").getAttribute("aria-pressed"),"false");

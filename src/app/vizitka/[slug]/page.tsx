@@ -7,7 +7,7 @@ export const dynamicParams = false;
 export function generateStaticParams() { return ["pribeh", "kredo", "kontakt", ...projects.map(p => p.slug)].map(slug => ({ slug })); }
 export async function generateMetadata({params}: {params: Promise<{slug:string}>}): Promise<Metadata> {
   const {slug} = await params;
-  const title = slug === "pribeh" || slug === "kredo" ? "Krédo" : slug === "kontakt" ? "Kontakt" : projects.find(p => p.slug === slug)?.title;
+  const title = slug === "pribeh" ? "Milníky" : slug === "kredo" ? "Krédo" : slug === "kontakt" ? "Kontakt" : projects.find(p => p.slug === slug)?.title;
   return { title: { absolute: (title ?? "Vizitka") + " | Jaroslav Drobek" } };
 }
 export default async function Detail({params}: {params: Promise<{slug:string}>}) {

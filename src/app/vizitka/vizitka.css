@@ -433,3 +433,10 @@ html:has(.vz-rub-return) { overflow-anchor:none;scroll-behavior:auto; }
   .vz-credo li { padding-left:11px; }
   .vz-credo li::before { left:1px;width:5px;height:5px; }
 }
+
+/* Krédo: preserve the panel footprint; longer text scrolls inside the rear face. */
+.vz-credo-grouped{gap:15px;flex:1;}
+.vz-credo-grouped section{flex-shrink:0;min-width:0;}
+.vz-credo-grouped h3{margin:0 0 7px;font-size:1.08em;line-height:1.2;font-weight:700;color:#e4bd70;}
+.vz-credo-grouped ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px;}
+@media(max-width:720px){.vz-credo-grouped{gap:12px}.vz-credo-grouped h3{margin-bottom:5px}.vz-credo-grouped ul{gap:7px}}

@@ -8,7 +8,7 @@ import { DimensionFooter } from "./dimension-footer";
 import { SymbolIcon } from "../icons";
 import { StoryPanel } from "./story-panel";
 
-export const metadata: Metadata = { title: { absolute: "Krédo a kontakt | Jaroslav Drobek" } };
+export const metadata: Metadata = { title: { absolute: "Milníky a kontakt | Jaroslav Drobek" } };
 
 const groups = [
   [

@@ -61,8 +61,9 @@ try{
   await page.locator(".vz-qr-trigger").click();assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),true);
   assert.equal(await page.locator(".vz-qr-url").getAttribute("href"),"https://drobek-portfolio.vercel.app/vizitka");
   await page.keyboard.press("Escape");assert.equal(await page.locator(".vz-qr-dialog").evaluate(e=>e.open),false);
-  await page.getByRole("link",{name:"Krédo",exact:true}).click();
+  await page.getByRole("link",{name:"Milníky",exact:true}).click();
   await page.waitForURL("**/vizitka/rub?from=story");await loaded(page,".vz-story-rotor");await page.waitForTimeout(400);
+  assert.equal(await page.locator(".vz-story-front h2").innerText(),"Milníky");
   const before=await page.locator(".vz-rub-contact").boundingBox();
   assert.equal(await page.locator(".vz-portrait-main img").count(),5);
   assert.equal(await page.locator(".vz-milestones a").count(),3);
@@ -87,7 +88,8 @@ try{
   await page.locator(".vz-story-front .vz-story-toggle").click();await page.waitForTimeout(600);
   assert.equal(await page.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");
   assert.equal(await page.locator(".vz-story-front").evaluate(e=>e.inert),true);
-  assert.deepEqual(await page.locator(".vz-credo li").allTextContents(),["Matematika mi umožňuje chápat svět, hudba vnímat jeho harmonii.","Po letech akademické práce jsem opustil školství a vstoupil do komerčního světa.","Vyvíjel jsem matematické modely životního pojištění a podílel se na jejich zavádění do praxe.","Dnes hledám nové profesní uplatnění v době, která mění samotnou podstatu odborné práce.","Schopnost řešit problémy nezaměňuji za zručnost v provádění jednotlivých operací.","Technologie přestávají být limitem realizovatelnosti. Představivost se stává limitem technologií.","Vidím příležitost k obnově lidského potenciálu, který vzdělávací systém nedokázal rozvíjet, či dokonce poškodil.","Cením si svobody rozhodování a přijímám odpovědnost za její důsledky.","Dobro i zlo vnímám jako indiferentní komplementární kategorie svěřené všepřevyšující Boží mocí a přijímám pověření být nositelem obojího."]);
+  assert.deepEqual(await page.locator(".vz-credo h3").allTextContents(),["Co mě potkalo?","Proč vylučuji návrat do školství?","V čem je má komerční zkušenost lepší?"]);
+  assert.deepEqual(await page.locator(".vz-credo li").allTextContents(),["Po letech akademické práce jsem dobrovolně opustil školství a vstoupil do komerčního světa.","Vyvíjel jsem matematické modely životního pojištění a podílel se na jejich zavádění do praxe.","Obchodní strategie zaměstnavatele vedla ke zrušení mé pozice bez náhradní nabídky, s akceptovanou kompenzací.","Poslední rok marně hledám nové profesní uplatnění v době, která mění samotnou podstatu odborné práce.","Vylučuji návrat do školství, protože účastí v aktuálním státním vzdělávacím systému na pozici s jakýmkoliv podílem matematické pedagogické činnosti bych akceptoval podíl na neospravedlnitelném, celospolečenském, pokryteckém plýtvání","Z pohledu matematika, který byl podstatnou část života pod vlivem estetiky výkonnostní optimalizace, je to dynamický, čím dál ukrutnější podnik..","Připouštím realizovatelnost revoluční nikoliv reformační nápravy vzdělávacího systému. Důvodem je skoková změna potenciálu AI technologií.","Tento podnik je transparentní, protože plýtvání v něm je dobrovolné a deklarované.","Nebude-li funkční, spravedlivě zanikne.","Je realizován s deklarovaným vědomím takového rizika a přijetím jeho důsledků."]);
   assert.equal(await page.locator(".vz-story-rear h2").innerText(),"Krédo");
   const after=await page.locator(".vz-rub-contact").boundingBox();
   for(const k of ["x","y","width","height"])assert.ok(Math.abs(before[k]-after[k])<1.1,"Contact shifted: "+k);

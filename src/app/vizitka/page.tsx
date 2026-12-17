@@ -41,7 +41,7 @@ export default function Vizitka() {
     <div className="vz-handshake" aria-hidden="true"><span/><SymbolIcon name="handshake"/><span/></div>
     <p className="vz-promise">Mé schopnosti. Váš přínos. Naše motivace.</p>
     <nav className="vz-links" aria-label="O mně">
-      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Krédo</FlipLink>
+      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Milníky</FlipLink>
       <QrShare {...qr}/>
       <FlipLink href="/vizitka/rub?from=contact" direction="right"><SymbolIcon name="mail"/>Kontakt</FlipLink>
     </nav>

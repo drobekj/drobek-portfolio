@@ -21,10 +21,10 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
   const alpha = lower && upper && upper.year !== lower.year ? (year-lower.year)/(upper.year-lower.year) : 0;
   const label=year===2023?"Autentický portrét z roku 2023":`Věková simulace pro rok ${year}, nikoli historická fotografie`;
   function turn(){restoreFocus.current=true;setBack(v=>!v);}
-  return <section className="vz-story-panel" aria-label="Krédo">
+  return <section className="vz-story-panel" aria-label="Milníky a Krédo">
     <div className={"vz-story-rotor"+(back?" vz-story-turned":"")}>
       <div className="vz-rub-panel vz-story-face vz-story-front" aria-hidden={back} inert={back}>
-        <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Krédo</h2>
+        <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Milníky</h2>
           <button ref={frontButton} type="button" className="vz-corner-control vz-story-toggle" onClick={turn} aria-pressed={false} aria-label="Otočit panel na text Kréda">↻ <span>Krédo</span></button>
         </div>
         <blockquote className="vz-bible">„… čas boření a čas stavení …“<cite><a href="https://www.bible.com/cs/bible/44/ECC.3.1-8.BKR" target="_blank" rel="noopener noreferrer">Kazatel 3, 1–8</a></cite></blockquote>
@@ -58,7 +58,7 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
         <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Krédo</h2>
           <button ref={backButton} type="button" className="vz-corner-control vz-story-toggle" onClick={turn} aria-pressed={true} aria-label="Otočit panel zpět na milníky">↻ <span>Milníky</span></button>
         </div>
-        <ul className="vz-credo" tabIndex={0} aria-label="Krédo – jednotlivé výroky">{story.map(t => <li key={t}>{t}</li>)}</ul>
+        <div className="vz-credo vz-credo-grouped" tabIndex={0} aria-label="Krédo – jednotlivé výroky">{story.map(group => <section key={group.title}><h3>{group.title}</h3><ul>{group.items.map(t => <li key={t}>{t}</li>)}</ul></section>)}</div>
       </div>
     </div>
   </section>;
