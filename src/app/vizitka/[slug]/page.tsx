@@ -12,7 +12,8 @@ export async function generateMetadata({params}: {params: Promise<{slug:string}>
 }
 export default async function Detail({params}: {params: Promise<{slug:string}>}) {
   const {slug} = await params;
-  if (slug === "pribeh" || slug === "kredo" || slug === "kontakt") redirect("/vizitka/rub?from=" + (slug === "kontakt" ? "contact" : "story"));
+  if (slug === "kredo") redirect("/vizitka/rub?from=story&panel=kredo");
+  if (slug === "pribeh" || slug === "kontakt") redirect("/vizitka/rub?from=" + (slug === "kontakt" ? "contact" : "story"));
   if (provisionalProjectLinks[slug]) redirect(provisionalProjectLinks[slug]);
   if (slug === "prstoklady") return <FingeringDetail/>;
   notFound();

@@ -7,8 +7,8 @@ import { story, bindCzechWords } from "../story";
 type Milestone = { title: string; href: string | null; image: string | null };
 type Profile = { title: string; href: string | null; icon: string };
 type Variant = { year: number; src: string };
-export function StoryPanel({ portrait, variants, milestones, profiles }: { portrait: string | null; variants: Variant[]; milestones: Milestone[]; profiles: Profile[] }) {
-  const [back, setBack] = useState(false);
+export function StoryPanel({ portrait, variants, milestones, profiles, initialBack = false }: { portrait: string | null; variants: Variant[]; milestones: Milestone[]; profiles: Profile[]; initialBack?: boolean }) {
+  const [back, setBack] = useState(initialBack);
   const [year, setYear] = useState(2023);
   const frontButton=useRef<HTMLButtonElement>(null), backButton=useRef<HTMLButtonElement>(null);
   const restoreFocus=useRef(false);
