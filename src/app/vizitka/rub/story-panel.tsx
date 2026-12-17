@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { SymbolIcon } from "../icons";
-import { story } from "../story";
+import { story, bindCzechWords } from "../story";
 
 type Milestone = { title: string; href: string | null; image: string | null };
 type Profile = { title: string; href: string | null; icon: string };
@@ -58,7 +58,7 @@ export function StoryPanel({ portrait, variants, milestones, profiles }: { portr
         <div className="vz-panel-header"><h2><SymbolIcon name="book"/>Krédo</h2>
           <button ref={backButton} type="button" className="vz-corner-control vz-story-toggle" onClick={turn} aria-pressed={true} aria-label="Otočit panel zpět na milníky">↻ <span>Milníky</span></button>
         </div>
-        <div className="vz-credo vz-credo-grouped" tabIndex={0} aria-label="Krédo – jednotlivé výroky">{story.map(group => <section key={group.title}><h3>{group.title}</h3><ul>{group.items.map(t => <li key={t}>{t}</li>)}</ul></section>)}</div>
+        <div className="vz-credo vz-credo-grouped" tabIndex={0} aria-label="Krédo – jednotlivé výroky">{story.map(group => <section key={group.title}><h3>{bindCzechWords(group.title)}</h3><ul>{group.items.map(t => <li key={t}>{bindCzechWords(t)}</li>)}</ul></section>)}</div>
       </div>
     </div>
   </section>;
