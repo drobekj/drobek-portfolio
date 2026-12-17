@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useRef,useState, type CSSProperties } from "react";
+import { useT,useVizitkaLanguage } from "../switches";
 import { RouletteAdmin } from "./roulette-admin";
 type Color="red"|"black"|"green";
 type Palette={mode:"A"|"B";colors:Color[];spinMs:number};
@@ -18,9 +19,10 @@ function sector(a:number) {
   return `M${p.join(" ")} A156 156 0 0 1 ${q.join(" ")} L${r.join(" ")} A103 103 0 0 0 ${s.join(" ")} Z`;
 }
 function Wheel({colors,angle,moving,sequence,onComplete}:{colors:Color[];angle:number;moving:boolean;sequence:number;onComplete:()=>void}){
+  const t=useT();
   return <div className="vz-wheel-stage" style={{"--vz-spin-duration":`${SPIN_MS}ms`} as CSSProperties}>
     <div className="vz-wheel-perspective">
-      <svg viewBox="0 0 400 400" className="vz-wheel-svg" role="img" aria-label="Evropská ruleta, 37 polí">
+      <svg viewBox="0 0 400 400" className="vz-wheel-svg" role="img" aria-label={t("Evropská ruleta, 37 polí")}>
         <defs>
           <radialGradient id="vz-wood"><stop stopColor="#3c180d"/><stop offset=".7" stopColor="#935023"/><stop offset="1" stopColor="#2c160e"/></radialGradient>
           <radialGradient id="vz-metal"><stop stopColor="#fff1b7"/><stop offset=".42" stopColor="#c79438"/><stop offset="1" stopColor="#553015"/></radialGradient>
@@ -46,6 +48,7 @@ function Wheel({colors,angle,moving,sequence,onComplete}:{colors:Color[];angle:n
   </div>;
 }
 export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
+  const t=useT();const {language}=useVizitkaLanguage();
   const [palette,setPalette]=useState<Palette|null>(null);
   const [status,setStatus]=useState("Načítám ruletu…");
   const [angle,setAngle]=useState(0);
@@ -99,16 +102,16 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
     }catch(e){if(alive.current){setStatus(e instanceof Error?e.message:"Losování selhalo.");setBusy(false);running.current=false;}}
   }
   return <section className="vz-roulette">
-    <div className="vz-roulette-heading"><h2>Ruleta</h2><button className="vz-corner-control" type="button" aria-pressed={admin} onClick={()=>{setAdmin(v=>!v);if(admin)setRefresh(v=>v+1);}} disabled={busy}>↻ {admin?"Ruleta":"Správa"}</button></div>
+    <div className="vz-roulette-heading"><h2>{t("Ruleta")}</h2><button className="vz-corner-control" type="button" aria-pressed={admin} onClick={()=>{setAdmin(v=>!v);if(admin)setRefresh(v=>v+1);}} disabled={busy}>↻ {t(admin?"Ruleta":"Správa")}</button></div>
     <div key={admin?"admin":"wheel"} className="vz-story-flip">
       {admin ? <RouletteAdmin onChanged={()=>setRefresh(v=>v+1)}/> : <>
         <Wheel colors={palette?.colors??previewColors} angle={angle} moving={moving} sequence={sequence} onComplete={finish}/>
-        <button className="vz-spin" type="button" disabled={!palette||busy} onClick={draw}>{busy?"Kolo se otáčí…":"Zatočit"}</button>
-        {!palette && <p className="vz-note">Náhled kola · losování není aktivní</p>}
-        {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title="Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (od této verze 9 s za losování)">Celkem v pohybu: {formatSpinTime(palette.spinMs)}</p>}
+        <button className="vz-spin" type="button" disabled={!palette||busy} onClick={draw}>{t(busy?"Kolo se otáčí…":"Zatočit")}</button>
+        {!palette && <p className="vz-note">{t("Náhled kola · losování není aktivní")}</p>}
+        {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title={t("Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (od této verze 9 s za losování)")}>{t("Celkem v pohybu:")} {formatSpinTime(palette.spinMs)}</p>}
         <div className="vz-result" aria-live="polite">
-          {status && <p>{status}</p>}
-          {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{result.title}</h3>}<p>{result.text}</p></>}
+          {status && <p>{t(status)}</p>}
+          {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{result.title}</h3>}<p>{result.kind==="thought"?result.text:t(result.text)}</p>{language==="en"&&result.kind==="thought"&&<small>Original-language post</small>}</>}
         </div>
       </>}
     </div>

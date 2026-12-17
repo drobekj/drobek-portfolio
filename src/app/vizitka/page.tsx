@@ -1,5 +1,4 @@
-import Image from "next/image";
-import Link from "next/link";
+import { T, LImage, LLink, LNav, LGroup } from "./switches";
 import { asset, projects, provisionalProjectLinks } from "./data";
 import { SymbolIcon } from "./icons";
 import { Disciplines, LanguageSwitch, Motto } from "./switches";
@@ -22,28 +21,28 @@ export default function Vizitka() {
     </header>
     <div className="vz-rule" aria-hidden="true"/>
     <Motto />
-    <p className="vz-opportunities">Nové nápady · Nové technologie · Nové příležitosti</p>
-    <nav className="vz-grid" aria-label="Projekty">
+    <p className="vz-opportunities"><T>Nové nápady · Nové technologie · Nové příležitosti</T></p>
+    <LNav className="vz-grid" aria-label="Projekty">
       {projects.map(p => {
         const newChurch = p.slug === "organy" ? asset("kostel.webp") : null;
         const src = newChurch ?? asset(p.file);
         const external = provisionalProjectLinks[p.slug];
-        return <Link key={p.slug} href={external ?? "/vizitka/" + p.slug} className="vz-card" target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} title={p.slug === "lapse" ? "Studijní model, nikoli produkční model." : undefined}>
+        return <LLink key={p.slug} href={external ?? "/vizitka/" + p.slug} className="vz-card" target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} title={p.slug === "lapse" ? "Studijní model, nikoli produkční model." : undefined}>
           <div className="vz-art">
-            {src ? <Image src={src} alt={p.alt} fill sizes="(max-width: 600px) 48vw, 520px" unoptimized /> :
-              <div className="vz-missing" role="img" aria-label={p.alt}>Originální obrázek čeká na přenos</div>}
+            {src ? <LImage src={src} alt={p.alt} fill sizes="(max-width: 600px) 48vw, 520px" unoptimized /> :
+              <LGroup className="vz-missing" role="img" aria-label={p.alt}><T>Originální obrázek čeká na přenos</T></LGroup>}
             {"credit" in p && !newChurch && <span className="vz-credit">{p.credit}</span>}
           </div>
-          <div className="vz-cardbody"><div><h3>{p.title}</h3><p>{p.subtitle}</p></div><span className="vz-arrow" aria-hidden="true">→</span></div>
-        </Link>;
+          <div className="vz-cardbody"><div><h3><T>{p.title}</T></h3><p><T>{p.subtitle}</T></p></div><span className="vz-arrow" aria-hidden="true">→</span></div>
+        </LLink>;
       })}
-    </nav>
+    </LNav>
     <div className="vz-handshake" aria-hidden="true"><span/><SymbolIcon name="handshake"/><span/></div>
-    <p className="vz-promise">Mé schopnosti. Váš přínos. Naše motivace.</p>
-    <nav className="vz-links" aria-label="O mně">
-      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/>Milníky</FlipLink>
+    <p className="vz-promise"><T>Mé schopnosti. Váš přínos. Naše motivace.</T></p>
+    <LNav className="vz-links" aria-label="O mně">
+      <FlipLink href="/vizitka/rub?from=story"><SymbolIcon name="book"/><T>Milníky</T></FlipLink>
       <QrShare {...qr}/>
-      <FlipLink href="/vizitka/rub?from=contact" direction="right"><SymbolIcon name="mail"/>Kontakt</FlipLink>
-    </nav>
+      <FlipLink href="/vizitka/rub?from=contact" direction="right"><SymbolIcon name="mail"/><T>Kontakt</T></FlipLink>
+    </LNav>
   </FlipEntry>;
 }

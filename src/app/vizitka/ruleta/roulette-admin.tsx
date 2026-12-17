@@ -1,5 +1,6 @@
 "use client";
 import { useCallback,useEffect,useRef,useState } from "react";
+import { useT,useVizitkaLanguage } from "../switches";
 import { SymbolIcon } from "../icons";
 type Post={id:string;title:string;text:string};
 type Store={state:{posts:Post[];assignments:Record<string,number>};etag:string|null};
@@ -7,6 +8,7 @@ type SpeechResult=ArrayLike<{transcript:string}> & {isFinal:boolean};
 type Recognition={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:{resultIndex:number;results:ArrayLike<SpeechResult>})=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
 type RecognitionWindow=Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
 export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
+  const t=useT();const {language}=useVizitkaLanguage();
   const [data,setData]=useState<Store|null>(null);
   const [message,setMessage]=useState("Ověřuji správce…");
   const [login,setLogin]=useState(false);
@@ -90,7 +92,7 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
     if(!Ctor){setFormMessage("Diktování tento prohlížeč nepodporuje. Použijte textový vstup.");return;}
     const r=new Ctor();
     recognition.current=r;wantsDictation.current=true;
-    r.lang="cs-CZ";r.continuous=true;r.interimResults=false;
+    r.lang=language==="en"?"en-GB":"cs-CZ";r.continuous=true;r.interimResults=false;
     const finish=()=>{wantsDictation.current=false;recognition.current=null;setDictating(false);};
     r.onresult=e=>{
       if(recognition.current!==r)return;
@@ -122,35 +124,35 @@ export function RouletteAdmin({onChanged}:{onChanged:()=>void}){
     try{await fetch("/vizitka/ruleta/auth/logout",{method:"POST"});}finally{setData(null);setSelected([]);setEditing(null);setTitle("");setBody("");await load();}
   }
   return <div className="vz-admin-panel">
-    <h3>Správa myšlenek</h3>
-    <p role="status">{message}</p>
-    {login&&<form method="get" action="/vizitka/ruleta/auth/login"><button className="vz-spin" type="submit">Přihlásit se přes Google</button></form>}
+    <h3>{t("Správa myšlenek")}</h3>
+    <p role="status">{t(message)}</p>
+    {login&&<form method="get" action="/vizitka/ruleta/auth/login"><button className="vz-spin" type="submit">{t("Přihlásit se přes Google")}</button></form>}
     {data && <>
-      <div className="vz-admin-actions"><button type="button" onClick={load} disabled={busy}>Obnovit seznam</button><button type="button" onClick={logout}>Odhlásit</button></div>
-      {data.etag===null?<label className="vz-import">Prvotní import originálního JSON<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void importFile(e.target.files?.[0]??null)}/></label>:<>
-        <p>{data.state.posts.length} příspěvků · režim {data.state.posts.length<=36?"A":"B"}</p>
+      <div className="vz-admin-actions"><button type="button" onClick={load} disabled={busy}>{t("Obnovit seznam")}</button><button type="button" onClick={logout}>{t("Odhlásit")}</button></div>
+      {data.etag===null?<label className="vz-import">{t("Prvotní import originálního JSON")}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void importFile(e.target.files?.[0]??null)}/></label>:<>
+        <p>{data.state.posts.length} {language==="en"?"posts · mode":"příspěvků · režim"} {data.state.posts.length<=36?"A":"B"}</p>
         <div ref={listRef} className="vz-admin-list">{data.state.posts.map(p=><div key={p.id} ref={p.id===savedId?savedRowRef:undefined} className="vz-admin-item" style={p.id===savedId?{borderColor:"#ffc779"}:undefined}>
           <label><input type="checkbox" checked={selected.includes(p.id)} disabled={busy} onChange={e=>{setDeletePending(null);setDeleteMessage("");setSelected(old=>e.target.checked?[...old,p.id]:old.filter(id=>id!==p.id));}}/><span>{p.title}</span></label>
           <small>{data.state.assignments[p.id]??"–"}</small>
-          <button type="button" disabled={busy||dictating||deletePending!==null} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setFormMessage("");}}>Upravit</button>
+          <button type="button" disabled={busy||dictating||deletePending!==null} onClick={()=>{setEditing(p.id);setTitle(p.title);setBody(p.text);setFormMessage("");}}>{t("Upravit")}</button>
         </div>)}</div>
         <div className="vz-admin-actions" style={{alignItems:"center"}}>
           {deletePending ? <>
-            <span>Opravdu smazat {deletePending.length} vybraných příspěvků?</span>
-            <button type="button" disabled={busy||dictating} onClick={()=>void operation({action:"delete",ids:deletePending})}>{busy?"Mažu…":"Potvrdit smazání"}</button>
-            <button type="button" disabled={busy} onClick={()=>setDeletePending(null)}>Zrušit</button>
-          </> : <button type="button" disabled={busy||dictating||selected.length===0} onClick={()=>{setDeleteMessage("");setDeletePending([...selected]);}}>Smazat vybrané ({selected.length})</button>}
+            <span>{language==="en"?`Delete ${deletePending.length} selected posts?`:`Opravdu smazat ${deletePending.length} vybraných příspěvků?`}</span>
+            <button type="button" disabled={busy||dictating} onClick={()=>void operation({action:"delete",ids:deletePending})}>{t(busy?"Mažu…":"Potvrdit smazání")}</button>
+            <button type="button" disabled={busy} onClick={()=>setDeletePending(null)}>{t("Zrušit")}</button>
+          </> : <button type="button" disabled={busy||dictating||selected.length===0} onClick={()=>{setDeleteMessage("");setDeletePending([...selected]);}}>{language==="en"?`Delete selected (${selected.length})`:`Smazat vybrané (${selected.length})`}</button>}
         </div>
-        {deleteMessage && <p role="status" aria-live="polite">{deleteMessage}</p>}
+        {deleteMessage && <p role="status" aria-live="polite">{t(deleteMessage)}</p>}
         <form className="vz-admin-form" onSubmit={e=>{e.preventDefault();void operation(editing?{action:"edit",id:editing,post:{title,text:body}}:{action:"add",post:{title,text:body}});}}>
           <div className="vz-admin-actions" style={{alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
-            <h3>{editing?"Upravit příspěvek":"Přidat příspěvek"}</h3>
-            <button type="submit" disabled={busy||dictating||deletePending!==null}>{busy?"Ukládám…":"Uložit"}</button>
+            <h3>{t(editing?"Upravit příspěvek":"Přidat příspěvek")}</h3>
+            <button type="submit" disabled={busy||dictating||deletePending!==null}>{t(busy?"Ukládám…":"Uložit")}</button>
           </div>
-          <p role="status" aria-live="polite">{formMessage}</p>
-          <label>Nadpis<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
-          <label>Text<textarea aria-label="Text" value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
-          <div className="vz-admin-actions"><button type="button" className="vz-mic" disabled={busy||deletePending!==null} aria-pressed={dictating} aria-label={dictating?"Ukončit diktování":"Spustit diktování"} title={dictating?"Ukončit diktování":"Spustit diktování"} onClick={dictate}><SymbolIcon name={dictating?"stop":"mic"}/></button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>Zrušit editaci</button>}</div>
+          <p role="status" aria-live="polite">{t(formMessage)}</p>
+          <label>{t("Nadpis")}<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={300}/></label>
+          <label>{t("Text")}<textarea aria-label={t("Text")} value={body} onChange={e=>setBody(e.target.value)} required maxLength={12000} rows={6}/></label>
+          <div className="vz-admin-actions"><button type="button" className="vz-mic" disabled={busy||deletePending!==null} aria-pressed={dictating} aria-label={t(dictating?"Ukončit diktování":"Spustit diktování")} title={t(dictating?"Ukončit diktování":"Spustit diktování")} onClick={dictate}><SymbolIcon name={dictating?"stop":"mic"}/></button>{editing&&<button type="button" disabled={busy||dictating} onClick={()=>{setEditing(null);setTitle("");setBody("");setFormMessage("");}}>{t("Zrušit editaci")}</button>}</div>
         </form>
       </>}
     </>}
