@@ -109,7 +109,7 @@ export function Roulette({initialAdmin=false}:{initialAdmin?:boolean}){
         <button className="vz-spin" type="button" disabled={!palette||busy} onClick={draw}>{t(busy?"Kolo se otáčí…":"Zatočit")}</button>
         {!palette && <p className="vz-note">{t("Náhled kola · losování není aktivní")}</p>}
         {palette && <p style={{fontSize:"11px",opacity:.72,margin:"6px 0 0",fontVariantNumeric:"tabular-nums"}} title={t("Součet nominální doby otáčení všech úspěšně zahájených losování od zavedení počítadla (od této verze 9 s za losování)")}>{t("Celkem v pohybu:")} {formatSpinTime(palette.spinMs)}</p>}
-        <div className="vz-result" aria-live="polite">
+        <div className="vz-result" aria-live="polite" tabIndex={0}>
           {status && <p>{t(status)}</p>}
           {result && <><span className="vz-result-number" style={{"--result-color":fill[result.color]} as CSSProperties}>{result.number}</span>{result.title && <h3>{language==="en"&&result.english?result.english.title:result.title}</h3>}<p>{result.kind==="thought"?(language==="en"&&result.english?result.english.text:result.text):t(result.text)}</p>{language==="en"&&result.kind==="thought"&&!result.english&&<small>English translation pending · original-language post</small>}</>}
         </div>

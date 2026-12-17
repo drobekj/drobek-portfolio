@@ -444,3 +444,17 @@ html:has(.vz-rub-return) { overflow-anchor:none;scroll-behavior:auto; }
 /* English localisation: avoid long words overflowing the fixed approved card modules. */
 .vz[lang=en] .vz-cardbody h3,.vz[lang=en] .vz-dim-caption h3,.vz[lang=en] .vz-panel-header h2{overflow-wrap:anywhere}
 @media(max-width:720px){.vz[lang=en] .vz-cardbody h3{font-size:clamp(12px,3.3vw,16px)}.vz[lang=en] .vz-cardbody p{font-size:clamp(10px,2.6vw,13px)}.vz[lang=en] .vz-panel-header h2{font-size:clamp(15px,4.1vw,22px)}.vz[lang=en] .vz-story-toggle{font-size:9px}}
+
+/* Match the compact card's desktop scale for the two entertainment layers.
+   Leave the admin editor and all mobile layouts unchanged. Long results scroll
+   within their own reading area rather than forcing the wheel off screen. */
+@media(min-width:721px){
+ .vz-shell:has(.vz-jukebox),.vz-shell:has(.vz-roulette):not(:has(.vz-admin-panel)){zoom:.5}
+ .vz-roulette:not(:has(.vz-admin-panel)) .vz-result{max-height:230px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
+@media(min-width:721px) and (max-height:540px){
+ .vz-shell:has(.vz-jukebox),.vz-shell:has(.vz-roulette):not(:has(.vz-admin-panel)){zoom:.42}
+}
+@media(min-width:721px) and (max-height:440px){
+ .vz-shell:has(.vz-jukebox),.vz-shell:has(.vz-roulette):not(:has(.vz-admin-panel)){zoom:.36}
+}

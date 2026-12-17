@@ -84,6 +84,42 @@ try{
     await exhibit.locator("#back").click();await loaded(en,".vz-flip-front");assert.equal(await en.locator(".vz").getAttribute("lang"),"cs");
     console.log("English route-wide localization and all six exhibit scenes passed");
   }finally{await englishContext.close();}
+  // Touch must release the primary action back to gold in either language.
+  const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:"reduce"});
+  try{
+    const mobile=await touch.newPage();
+    for(const lang of ["cs","en"]){
+      await mobile.goto(base+"/vizitka/prstoklady?lang="+lang);
+      const next=mobile.locator(".vz-fingering #next");await next.waitFor();
+      await mobile.locator('.vz[lang="'+lang+'"]').waitFor();
+      for(let i=0;i<6;i++){
+        assert.equal(await next.isEnabled(),true);
+        await next.tap();
+        assert.equal(await mobile.locator(".vz-fingering #A").getAttribute("data-scene"),String((i+1)%6));
+        assert.equal(await next.evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(232, 196, 126)");
+      }
+    }
+  }finally{await touch.close();}
+  // Both desktop entertainment layers fit without page scrolling, in both languages.
+  const entertainment=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:"reduce"});
+  try{
+    const ep=await entertainment.newPage();
+    await ep.route("**/vizitka/ruleta/api",route=>route.fulfill({json:route.request().method()==="POST"?{mode:"A",colors:Array.from({length:37},(_,i)=>i===0?"green":"black"),spinMs:9000,number:1,color:"black",kind:"thought",title:"Test",text:"Dlouhá myšlenka. ".repeat(120),english:{title:"Test",text:"Long thought. ".repeat(120)}}:{mode:"A",colors:Array.from({length:37},(_,i)=>i===0?"green":"black"),spinMs:0}}));
+    for(const lang of ["cs","en"]){
+      for(const path of ["jukebox","ruleta"]){
+        await ep.goto(base+"/vizitka/"+path+"?lang="+lang);
+        await ep.locator('.vz[lang="'+lang+'"]').waitFor();
+        await loaded(ep,path==="jukebox"?".vz-jukebox":".vz-wheel-stage");
+        if(path==="ruleta"){await ep.locator(".vz-roulette .vz-spin:enabled").click();await ep.locator(".vz-result-number").waitFor();}
+        for(const [w,h] of [[1024,600],[1280,720],[1366,650],[1920,900],[1024,500]]){
+          await ep.setViewportSize({width:w,height:h});
+          const geometry=await ep.evaluate(()=>({h:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,bottom:document.querySelector(".vz-shell").getBoundingClientRect().bottom}));
+          assert.ok(geometry.h<=h+2&&geometry.w<=w+1&&geometry.bottom<=h+2,JSON.stringify({lang,path,w,h,geometry}));
+          if(w===1280)await ep.screenshot({path:screenshots+"/compact-"+path+"-"+lang+".png"});
+        }
+      }
+    }
+  }finally{await entertainment.close();}
   // Default desktop compactness: viewport dimensions exclude browser chrome.
   for(const [w,h] of [[1024,600],[1280,600],[1366,650],[1440,760],[1920,900]]){
     await fit(page,w,h,true);
