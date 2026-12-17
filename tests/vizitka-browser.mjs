@@ -46,6 +46,32 @@ try{
   for(const [w,h] of [[360,640],[375,667],[390,844],[412,915],[430,932]])await fit(page,w,h,true);
   await page.locator(".vz-language").click();assert.ok((await page.locator(".vz-motto h2").innerText()).includes("Who I am"));
   await fit(page,360,640,true);await page.locator(".vz-language").click();
+  assert.equal(await page.locator(".vz").getAttribute("lang"),"cs");
+  // English has a separate browser context: verify the entire route tree without altering Czech fixtures.
+  const englishContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
+  try{
+    const en=await englishContext.newPage();en.on("pageerror",e=>errors.push(e.message));
+    await en.goto(base+"/vizitka?lang=en");await en.locator('.vz[lang="en"]').waitFor();await loaded(en,".vz-flip-front");
+    assert.equal(await en.locator(".vz-card h3").first().innerText(),"Mathematics calculates fingering");
+    assert.equal(await en.locator(".vz-grid").getAttribute("aria-label"),"Projects");
+    await en.locator(".vz-qr-trigger").click();assert.equal(await en.locator(".vz-qr-header h2").innerText(),"Business card QR code");await en.keyboard.press("Escape");
+    await en.getByRole("link",{name:"Milestones",exact:true}).click();
+    await loaded(en,".vz-story-rotor");assert.equal(await en.locator(".vz-story-front h2").innerText(),"Milestones");
+    await en.locator(".vz-story-front .vz-story-toggle").click();assert.equal(await en.locator(".vz-story-rear h2").innerText(),"Credo");assert.equal(await en.locator(".vz-credo h3").first().innerText(),"What has happened to me?");
+    await en.screenshot({path:screenshots+"/english-credo-mobile.png"});
+    await en.goto(base+"/vizitka/kredo?lang=en");await loaded(en,".vz-story-rotor");assert.equal(await en.locator(".vz-story-rear").getAttribute("aria-hidden"),"false");assert.equal(await en.locator(".vz-story-rear h2").innerText(),"Credo");
+    await en.goto(base+"/vizitka/jukebox?lang=en");await loaded(en,".vz-juke-grid");assert.equal(await en.locator(".vz-track-label strong").nth(1).innerText(),"Party");
+    await en.route("**/vizitka/ruleta/api",route=>route.fulfill({json:{mode:"A",colors:Array.from({length:37},(_,i)=>i===0?"green":"black"),spinMs:0}}));
+    await en.route("**/vizitka/ruleta/admin",route=>route.fulfill({status:401,json:{error:"Přihlaste se jako správce."}}));
+    await en.goto(base+"/vizitka/ruleta?admin=1&lang=en");await en.getByRole("button",{name:"Sign in with Google"}).waitFor();assert.equal(await en.locator(".vz-admin-panel h3").innerText(),"Manage thoughts");assert.equal(await en.locator(".vz-admin-panel [role=status]").innerText(),"Sign in as administrator.");
+    await en.goto(base+"/vizitka/prstoklady?lang=en");const exhibit=en.locator(".vz-fingering");await exhibit.locator("#A").waitFor();
+    await exhibit.locator("#ahead").getByText("Math serves up fingering / Score Fingering Lab").waitFor();
+    for(let i=0;i<6;i++){await exhibit.locator('[data-step="'+i+'"]').click();assert.ok(!/[áčďéěíňřšťúůýž]/i.test(await exhibit.locator("#a").innerText()));assert.ok(!/[áčďéěíňřšťúůýž]/i.test(await exhibit.locator("#b").innerText()));await en.screenshot({path:screenshots+"/english-fingering-mobile-"+i+".png"});}
+    await exhibit.locator("#finale").click();assert.equal(await exhibit.locator("#b h2").innerText(),"Human wins!");
+    await exhibit.locator("#language").click();await exhibit.locator("#ahead").getByText("Prstoklady servíruje matematika / Score fingering lab").waitFor();
+    await exhibit.locator("#back").click();await loaded(en,".vz-flip-front");assert.equal(await en.locator(".vz").getAttribute("lang"),"cs");
+    console.log("English route-wide localization and all six exhibit scenes passed");
+  }finally{await englishContext.close();}
   // Default desktop compactness: viewport dimensions exclude browser chrome.
   for(const [w,h] of [[1024,600],[1280,600],[1366,650],[1440,760],[1920,900]]){
     await fit(page,w,h,true);

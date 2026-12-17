@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { T,LImage,LGroup } from "../switches";
-import Link from "next/link";
+import { T,LImage,LGroup,LLink } from "../switches";
 import { asset, projects } from "../data";
 import { FlipEntry } from "../flip-entry";
 import { Disciplines, LanguageSwitch, Motto } from "../switches";
@@ -79,7 +78,7 @@ export default async function Rub({searchParams}: {searchParams: Promise<{panel?
       <div className="vz-dim-grid">{dimensions.map(d => {
         const src = asset(d.file);
         const body = <><div className="vz-dim-art">{src ? <LImage src={src} alt="" fill sizes="(max-width: 600px) 92vw, 320px" unoptimized/> : <span className="vz-asset-pending"><T>Originál čeká na přenos</T></span>}</div><div className="vz-dim-caption"><h3><T>{d.title}</T></h3><span aria-hidden="true">›</span></div></>;
-        return d.href ? d.external ? <a key={d.title} className="vz-dim-card" href={d.href} target="_blank" rel="noopener noreferrer">{body}</a> : <Link key={d.title} className="vz-dim-card" href={d.href}>{body}</Link> : <div key={d.title} className="vz-dim-card" aria-disabled="true">{body}</div>;
+        return d.href ? d.external ? <a key={d.title} className="vz-dim-card" href={d.href} target="_blank" rel="noopener noreferrer">{body}</a> : <LLink key={d.title} className="vz-dim-card" href={d.href}>{body}</LLink> : <div key={d.title} className="vz-dim-card" aria-disabled="true">{body}</div>;
       })}</div>
     </DimensionFooter>
   </FlipEntry>;
