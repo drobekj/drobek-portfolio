@@ -21,7 +21,7 @@ function updateLanguage(language:VizitkaLanguage){
 export function VizitkaLanguageProvider({children}:{children:ReactNode}){
  const language=useSyncExternalStore(subscribe,readLanguage,()=>"cs" as const);const pathname=usePathname();
  useEffect(()=>{try{if(language==="en"||new URLSearchParams(location.search).get("lang")==="cs")sessionStorage.setItem("vizitka-language",language);}catch{}
-   const title=pathname==="/vizitka/rub"?"Milníky a kontakt":pathname.endsWith("/ruleta")?"Ruleta":pathname.endsWith("/jukebox")?"Jukebox":pathname.endsWith("/prstoklady")?"Prstoklady počítá matematika":null;
+   const title=pathname==="/vizitka/rub"?"Milníky a kontakt":pathname.endsWith("/ruleta")?"Ruleta":pathname.endsWith("/jukebox")?"Jukebox":pathname.endsWith("/prstoklady")?"Prstoklady počítá matematika":pathname.endsWith("/stromek")?"Jak matematik kupuje stromek":null;
    document.title=title?translate(title,language)+" | Jaroslav Drobek":"Jaroslav Drobek – "+translate("Matematika · Vývoj · Hudba",language);
  },[language,pathname]);
  return <LanguageContext.Provider value={{language,setLanguage:updateLanguage}}><section className="vz" lang={language}>{children}</section></LanguageContext.Provider>;

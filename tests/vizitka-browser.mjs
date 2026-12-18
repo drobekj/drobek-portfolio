@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { verifyFingering } from "./vizitka-fingering-browser.mjs";
+import { verifyStromek } from "./vizitka-stromek-browser.mjs";
 const { chromium }=createRequire(import.meta.url)(process.env.VZ_PLAYWRIGHT_MODULE??"playwright");
 
 const base="http://127.0.0.1:3137";
@@ -240,13 +241,14 @@ try{
   await page.getByRole("link",{name:"Jaroslav",exact:true}).click();await page.waitForURL("**/vizitka?flip=left");await loaded(page,".vz-flip-front");
   await page.getByRole("link",{name:"Kontakt",exact:true}).click();await page.waitForURL("**/vizitka/rub?from=contact");await loaded(page,".vz-story-rotor");
   await page.getByRole("link",{name:"Kdo jsem",exact:true}).click();await page.waitForURL("**/vizitka?flip=right");await loaded(page,".vz-flip-front");
-  // Approved B16 detail and three provisional external links.
+  // Approved B16 details and two provisional external links.
   await page.goto(base+"/vizitka");await loaded(page,".vz-flip-front");
   const links=await page.locator(".vz-card").evaluateAll(els=>els.map(e=>({href:e.getAttribute("href"),target:e.getAttribute("target")})));
-  assert.deepEqual(links,[{href:"/vizitka/prstoklady",target:null},{href:"https://adventni-vibe-coding.vercel.app/",target:"_blank"},{href:"https://organy-app-demo.vercel.app/",target:"_blank"},{href:"https://drobek-portfolio.vercel.app/ml-ds/life_insurance_lapse_rate_modelling",target:"_blank"}]);
+  assert.deepEqual(links,[{href:"/vizitka/prstoklady",target:null},{href:"/vizitka/stromek",target:null},{href:"https://organy-app-demo.vercel.app/",target:"_blank"},{href:"https://drobek-portfolio.vercel.app/ml-ds/life_insurance_lapse_rate_modelling",target:"_blank"}]);
   await page.locator('.vz-card[href="/vizitka/prstoklady"]').click();
   await page.waitForURL("**/vizitka/prstoklady");
   await verifyFingering(page,screenshots);
+  await verifyStromek(browser,base,screenshots);
   await page.locator(".vz-fingering #back").click();await page.waitForURL("**/vizitka");await loaded(page,".vz-flip-front");
   await page.setViewportSize({width:1280,height:1000});
   await page.goto(base+"/vizitka/jukebox");await loaded(page,".vz-track");assert.equal(await page.locator(".vz-track").count(),6);

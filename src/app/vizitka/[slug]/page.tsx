@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { projects, provisionalProjectLinks } from "../data";
 import { FingeringDetail } from "../prstoklady/fingering-detail";
+import { StromekDetail } from "../stromek/stromek-detail";
 
 export const dynamicParams = false;
 export function generateStaticParams() { return ["pribeh", "kredo", "kontakt", ...projects.map(p => p.slug)].map(slug => ({ slug })); }
@@ -17,5 +18,6 @@ export default async function Detail({params,searchParams}: {params: Promise<{sl
   if (slug === "pribeh" || slug === "kontakt") redirect("/vizitka/rub?from=" + (slug === "kontakt" ? "contact" : "story")+suffix);
   if (provisionalProjectLinks[slug]) redirect(provisionalProjectLinks[slug]);
   if (slug === "prstoklady") return <FingeringDetail/>;
+  if (slug === "stromek") return <StromekDetail/>;
   notFound();
 }

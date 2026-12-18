@@ -14,7 +14,6 @@ export function asset(name: string) {
 
 // HUMAN-approved provisional destinations until the remaining B16 handovers arrive.
 export const provisionalProjectLinks: Record<string,string> = {
-  stromek: "https://adventni-vibe-coding.vercel.app/",
   organy: "https://organy-app-demo.vercel.app/",
   lapse: "https://drobek-portfolio.vercel.app/ml-ds/life_insurance_lapse_rate_modelling",
 };
