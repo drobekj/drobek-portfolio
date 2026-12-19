@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { vibeMessages } from "../src/app/vizitka/stromek/stromek-vibe.mjs";
+import { createHash } from "node:crypto";
 
 export async function verifyStromek(browser,base,screenshots) {
   const sizes=[[360,640],[390,844],[430,932],[1024,600],[1280,600],[1920,900]];
   const errors=[];
+  assert.equal(createHash("sha256").update(vibeMessages.map(x=>x.cs).join("\n\n")).digest("hex"),"47b3ae6099e2b2937b433c9d6568e504ef10269c1588284a7f42eeb8b58effae");
   for(const lang of ["cs","en"])for(const [width,height] of sizes){
     const small=width<=720;
     const context=await browser.newContext({viewport:{width,height},hasTouch:small,isMobile:small});
@@ -41,7 +44,30 @@ export async function verifyStromek(browser,base,screenshots) {
       assert.equal(await s("#right-title").innerText(),lang==="en"?"Original sketch":"Původní náčrt");
       assert.equal(await s(".kpi").count(),4);
       assert.equal(await s("#prev").isDisabled(),true);
+      assert.equal(await s("#home").innerText(),lang==="en"?"‹ Back to card":"‹ Zpět na vizitku");
+      assert.equal(await s("#language").innerText(),lang==="en"?"CZ":"EN");
+      assert.deepEqual(await s("#vibe-scroll .vibe-entry p").allTextContents(),vibeMessages.map(x=>x[lang]));
+      const split=await host.evaluate(h=>{
+        const r=h.shadowRoot;const size=sel=>r.querySelector(sel).getBoundingClientRect().height;
+        const sc=r.querySelector("#vibe-scroll");return {panel:size("#panelB"),sections:[size("#panelB .head"),size(".sketch-photo"),size(".eq"),size(".vibe-section")],scrolls:sc.scrollHeight>sc.clientHeight,overflow:sc.scrollWidth-sc.clientWidth};
+      });
+      split.sections.forEach((v,i)=>assert.ok(Math.abs(v/split.panel-[.1,.5,.1,.3][i])<.025,JSON.stringify({prefix,split})));
+      assert.ok(split.scrolls&&split.overflow<=1);
       await inspect("01");
+      await s("#vibe-scroll").evaluate(e=>e.scrollTop=e.scrollHeight);
+      assert.ok(await s("#vibe-scroll").evaluate(e=>e.scrollTop>0));
+      await s("#open-vibe").click();await s("#detail-modal[open]").waitFor();
+      assert.deepEqual(await s("#modal-body .vibe-entry p").allTextContents(),vibeMessages.map(x=>x[lang]));
+      assert.equal(await s("#modal-body .vibe-translation").count(),lang==="en"?1:0);
+      if(captures)await page.screenshot({path:screenshots+"/"+prefix+"-vibe.png"});
+      await page.keyboard.press("Escape");await s("#detail-modal[open]").waitFor({state:"hidden"});
+      await s("#zoom-sketch").click();await s("#modal-body img").evaluate(e=>e.decode());
+      if(captures)await page.screenshot({path:screenshots+"/"+prefix+"-sketch.png"});
+      await s("#modal-close").click();await s("#detail-modal[open]").waitFor({state:"hidden"});
+      await s("#language").click();
+      await page.waitForFunction(lang=>document.querySelector(".vz-stromek")?.getAttribute("lang")===lang,lang==="cs"?"en":"cs");
+      assert.deepEqual(await s("#vibe-scroll .vibe-entry p").allTextContents(),vibeMessages.map(x=>x[lang==="cs"?"en":"cs"]));
+      await s("#language").click();await page.waitForFunction(lang=>document.querySelector(".vz-stromek")?.getAttribute("lang")===lang,lang);
       await s('[data-scene="1"]').click();
       assert.equal(await s("#rangeL").isDisabled(),true);
       await page.waitForFunction(()=>document.querySelector(".vz-stromek")?.shadowRoot.querySelectorAll("#tablebody .new").length>=2);
@@ -96,15 +122,17 @@ export async function verifyStromek(browser,base,screenshots) {
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce",hasTouch:true,isMobile:true});
   try{
     const p=await context.newPage();p.on("pageerror",e=>errors.push(e.message));
-    await p.goto(base+"/vizitka/stromek");
+    await p.goto(base+"/vizitka/stromek?lang=cs");
     const s=sel=>p.locator(".vz-stromek").locator(sel);
     await s('[data-scene="1"]').tap();
     assert.equal(await s("#tablebody .new").count(),6);
     assert.equal(await s("#rangeL").isEnabled(),true);
     // Browser language event must switch labels in place, not reset this scene, values or rows.
     await s("#numL").fill("151.5");await s("#numF").fill("15.5");
-    await p.evaluate(()=>{const u=new URL(location.href);u.searchParams.set("lang","en");history.replaceState(history.state,"",u);window.dispatchEvent(new Event("vizitka-language"));});
+    await s("#language").tap();
     await s("#right-title").getByText("Graph and reference table").waitFor();
+    assert.equal(await s("#language").innerText(),"CZ");
+    assert.equal(new URL(p.url()).searchParams.get("lang"),"en");
     assert.equal(await s("#numL").inputValue(),"151.5");
     assert.equal(await s("#tablebody .new").count(),6);
     assert.equal(await s("#verdict").innerText(),"✓ Fits");
