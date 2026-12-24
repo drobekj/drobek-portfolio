@@ -55,6 +55,28 @@ try{
   assert.ok(socialBytes.length<=300*1024,"Messaging thumbnail is too large: "+socialBytes.length);
   writeFileSync(screenshots+"/vizitka-share-thumbnail.png",socialBytes);
   console.log("Share thumbnail verified",socialBytes.length,"bytes");
+  // A deliberately separate discreet share URL: the familiar front remains functional.
+  const compact = await context.newPage();
+  await compact.goto(base+"/vizitka/jd"); await loaded(compact,".vz-flip-front");
+  assert.equal(await compact.locator(".vz-card").count(),4);
+  assert.equal(await compact.locator('meta[property="og:title"]').getAttribute("content"),"J.D.");
+  assert.equal(await compact.locator('meta[property="og:url"]').getAttribute("content"),"https://drobek-portfolio.vercel.app/vizitka/jd");
+  const compactDesc=compact.locator('meta[property="og:description"]');
+  assert.ok(await compactDesc.count()===0||!(await compactDesc.getAttribute("content")));
+  const compactMetaDesc=compact.locator('meta[name="description"]');
+  assert.ok(await compactMetaDesc.count()===0||!(await compactMetaDesc.getAttribute("content")));
+  assert.equal(await compact.locator('meta[property="og:image:width"]').getAttribute("content"),"256");
+  assert.equal(await compact.locator('meta[property="og:image:height"]').getAttribute("content"),"256");
+  const compactImage=new URL(await compact.locator('meta[property="og:image"]').getAttribute("content"),base);
+  const compactResponse=await fetch(base+compactImage.pathname+compactImage.search);
+  assert.ok(compactResponse.ok);
+  const compactBytes=Buffer.from(await compactResponse.arrayBuffer());
+  assert.equal(compactBytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.deepEqual([compactBytes.readUInt32BE(16),compactBytes.readUInt32BE(20)],[256,256]);
+  assert.ok(compactBytes.length<50*1024);
+  writeFileSync(screenshots+"/vizitka-share-compact.png",compactBytes);
+  await compact.close();
+  console.log("Compact share thumbnail verified",compactBytes.length,"bytes");
 
   assert.equal(await page.locator(".vz-card").count(),4);
   assert.equal(await page.locator('img[src="/vizitka-assets/kostel.webp"]').count(),1);
