@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { verifyFingering } from "./vizitka-fingering-browser.mjs";
 import { verifyStromek } from "./vizitka-stromek-browser.mjs";
@@ -41,6 +41,21 @@ try{
   const page=await context.newPage();page.setDefaultTimeout(7000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(base+"/vizitka");await loaded(page,".vz-flip-front");
+  // Messaging thumbnail: the served metadata must reference a real, small, square PNG.
+  assert.equal(await page.locator('meta[property="og:image:width"]').getAttribute("content"),"600");
+  assert.equal(await page.locator('meta[property="og:image:height"]').getAttribute("content"),"600");
+  assert.equal(await page.locator('meta[property="og:image:alt"]').getAttribute("content"),"J.D. – Jaroslav Drobek");
+  const socialImage=new URL(await page.locator('meta[property="og:image"]').getAttribute("content"),base);
+  const socialResponse=await fetch(base+socialImage.pathname+socialImage.search);
+  assert.ok(socialResponse.ok);
+  assert.match(socialResponse.headers.get("content-type")??"",/^image\/png/);
+  const socialBytes=Buffer.from(await socialResponse.arrayBuffer());
+  assert.equal(socialBytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.deepEqual([socialBytes.readUInt32BE(16),socialBytes.readUInt32BE(20)],[600,600]);
+  assert.ok(socialBytes.length<=300*1024,"Messaging thumbnail is too large: "+socialBytes.length);
+  writeFileSync(screenshots+"/vizitka-share-thumbnail.png",socialBytes);
+  console.log("Share thumbnail verified",socialBytes.length,"bytes");
+
   assert.equal(await page.locator(".vz-card").count(),4);
   assert.equal(await page.locator('img[src="/vizitka-assets/kostel.webp"]').count(),1);
   assert.equal(await page.locator(".vz-credit").count(),0);
