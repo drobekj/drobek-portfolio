@@ -1,0 +1,32 @@
+{
+  "id": "/vizitka-app/",
+  "name": "J.D. – Jaroslav Drobek",
+  "short_name": "Vizitka",
+  "description": "Rychlý přístup k vizitce Jaroslava Drobka",
+  "lang": "cs",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#051321",
+  "theme_color": "#051321",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { verifyFingering } from "./vizitka-fingering-browser.mjs";
 import { verifyStromek } from "./vizitka-stromek-browser.mjs";
+import { verifyPwa } from "./vizitka-pwa-browser.mjs";
 const { chromium }=createRequire(import.meta.url)(process.env.VZ_PLAYWRIGHT_MODULE??"playwright");
 
 const base="http://127.0.0.1:3137";
@@ -77,6 +78,7 @@ try{
   writeFileSync(screenshots+"/vizitka-share-compact.png",compactBytes);
   await compact.close();
   console.log("Compact share thumbnail verified",compactBytes.length,"bytes");
+  await verifyPwa(browser, base, screenshots, page);
 
   assert.equal(await page.locator(".vz-card").count(),4);
   assert.equal(await page.locator('img[src="/vizitka-assets/kostel.webp"]').count(),1);
